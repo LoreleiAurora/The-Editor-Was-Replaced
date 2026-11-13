@@ -1,0 +1,26 @@
+{
+  "$schema": "https://alirezanet.github.io/Husky.Net/schema.json",
+  "variables": [
+    {
+      "name": "staged-files",
+      "command": "git",
+      "args": ["diff", "--cached", "--name-only", "--no-ext-diff", "--diff-filter=ACMRTUXB"],
+      "staged": true,
+    }
+  ],
+  "tasks": [
+    {
+      "name": "format-check",
+      "command": "dotnet",
+      "args": ["format", "TheEditorWasReplaced.slnx", "--verify-no-changes", "--include", "${staged-files}"],
+      "group": "pre-commit",
+      "include": ["**/*.cs"]
+    },
+    {
+      "name": "build",
+      "command": "dotnet",
+      "args": ["build", "--configuration", "Release", "--no-restore"],
+      "group": "pre-push"
+    }
+  ]
+}

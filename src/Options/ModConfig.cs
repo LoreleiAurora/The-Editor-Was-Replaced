@@ -1,0 +1,32 @@
+namespace TheEditorWasReplaced.Options;
+
+internal static class ModConfig
+{
+  public static bool HideDefaultFileWindows =>
+    OptionHolder.GetString(ModOptions.HideDefaultFileWindows, "enabled") == "enabled";
+
+  public static float SidebarIndentWidth =>
+    OptionHolder.GetString(ModOptions.SidebarIndent, "2 spaces") switch
+    {
+      "4 spaces" => 24f,
+      "tab" => 40f,
+      _ => 12f,
+    };
+
+  public static bool ShowFilePaths =>
+    OptionHolder.GetString(ModOptions.ShowFilePaths, "disabled") == "enabled";
+
+  public static bool ShowDeleteButtons =>
+    OptionHolder.GetString(ModOptions.ShowDeleteButtons, "disabled") == "enabled";
+
+  public static string CodeIndentUnit =>
+    OptionHolder.GetString(ModOptions.CodeIndent, "2 spaces") switch
+    {
+      "tab" => "\t",
+      "4 spaces" => "    ",
+      _ => "  ",
+    };
+
+  public static bool IsFocusSearchPressed() =>
+    OptionHolder.GetKeyCombination(ModOptions.FocusSidebarSearch).IsKeyPressed(pressedRightThisFrame: true);
+}

@@ -1,0 +1,6 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+echo "Running pre-push checks…"
+export DOTNET_ROLL_FORWARD=Major
+dotnet husky run --group pre-push

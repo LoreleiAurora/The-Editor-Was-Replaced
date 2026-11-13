@@ -1,0 +1,9 @@
+{
+  "name": "The_Editor_Was_Replaced",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/LoreleiAurora/The-Editor-Was-Replaced",
+  "description": "An editor sidebar, window manager, and subdirectory import support.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305"
+  ]
+}

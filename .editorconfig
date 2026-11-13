@@ -1,0 +1,167 @@
+# EditorConfig is awesome: https://editorconfig.org
+
+root = true
+
+# All files
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Code files
+[*.{cs,csx}]
+indent_size = 2
+
+# XML / project files
+[*.{xml,csproj,props,targets}]
+indent_size = 2
+
+# Shell scripts
+[*.sh]
+indent_size = 2
+
+# --- C# style rules ---
+[*.cs]
+
+# Member layout convention (applied 2026-11): files read top-down as
+#   1. usings (System* first, then others alphabetical)
+#   2. namespace
+#   3. class doc comment
+#   4. constants, then static fields
+#   5. properties
+#   6. public/internal methods (lifecycle first), then private methods
+#   7. nested types last
+
+# Naming conventions
+dotnet_naming_rule.private_fields.severity = suggestion
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = camel_case_underscore
+dotnet_naming_rule.private_fields.scope = members
+
+dotnet_naming_rule.public_constants.severity = suggestion
+dotnet_naming_rule.public_constants.symbols = public_constants
+dotnet_naming_rule.public_constants.style = pascal_case
+dotnet_naming_rule.public_constants.scope = members
+
+dotnet_naming_rule.public_members.severity = suggestion
+dotnet_naming_rule.public_members.symbols = public_members
+dotnet_naming_rule.public_members.style = pascal_case
+dotnet_naming_rule.public_members.scope = members
+
+dotnet_naming_rule.private_members.severity = suggestion
+dotnet_naming_rule.private_members.symbols = private_members
+dotnet_naming_rule.private_members.style = camel_case
+dotnet_naming_rule.private_members.scope = members
+
+dotnet_naming_style.camel_case_underscore.capitalization = camel_case
+dotnet_naming_style.camel_case_underscore.required_prefix = _
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+dotnet_naming_style.camel_case.capitalization = camel_case
+
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+dotnet_naming_symbols.public_constants.applicable_kinds = field
+dotnet_naming_symbols.public_constants.applicable_accessibilities = public
+dotnet_naming_symbols.public_constants.required_modifiers = const
+
+dotnet_naming_symbols.public_members.applicable_kinds = property, method, event, delegate
+dotnet_naming_symbols.public_members.applicable_accessibilities = public
+
+dotnet_naming_symbols.private_members.applicable_kinds = field, property, method, event
+dotnet_naming_symbols.private_members.applicable_accessibilities = private
+
+# Formatting - new style
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_within_finally_expression_braces = true
+csharp_new_line_within_finally_expression = true
+
+# Indentation
+csharp_indent_block_contents = true
+csharp_indent_braces = false
+csharp_indent_case_contents = true
+csharp_indent_case_contents_when_block = false
+csharp_indent_switch_labels = true
+
+# Spacing
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_between_method_declaration_parameter_list_parentheses = false
+csharp_space_between_method_call_parameter_list_parentheses = false
+csharp_space_between_parentheses = false
+csharp_space_before_colon_in_inheritance_clause = true
+csharp_space_after_colon_in_inheritance_clause = true
+csharp_space_around_binary_operators = before_and_after
+csharp_space_between_method_declaration_empty_parameter_list_parentheses = false
+csharp_space_between_method_call_empty_parameter_list_parentheses = false
+
+# Braces
+csharp_preserve_single_line_statements = false
+csharp_preserve_single_line_blocks = true
+
+# var preferences
+csharp_style_var_for_built_in_types = false
+csharp_style_var_when_type_is_apparent = true
+csharp_style_var_elsewhere = true
+
+# Pattern matching
+csharp_style_pattern_matching_over_is_with_cast_check = true
+csharp_style_pattern_matching_over_as_with_null_check = true
+
+# Null checking
+csharp_style_throw_expression = true
+csharp_style_conditional_delegate_call = true
+
+# Modifier preferences
+csharp_preferred_modifier_order = public, private, protected, internal, static, extern, new, virtual, abstract, sealed, override, readonly, unsafe, volatile, async
+
+# Expression-level preferences
+csharp_style_object_initializer = true
+csharp_style_collection_initializer = true
+csharp_style_inlined_variable_declaration = true
+csharp_style_conditional_delegate_call = true
+
+# .NET formatting
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# BepInEx analyzer suppressions
+dotnet_diagnostic.B1.severity = none
+dotnet_diagnostic.B2.severity = none
+dotnet_diagnostic.B3.severity = suggestion
+
+# Namespace layout: src/ is the namespace root (Rider treats it as such), so
+# files in src/Api/ use TheEditorWasReplaced.Api. The CLI-side IDE0130 check
+# includes the src/ segment and disagrees with that - pinned off to keep the
+# two tools from fighting over it.
+dotnet_diagnostic.IDE0130.severity = none
+
+# Keep object/collection initializer style (csharp_style_collection_initializer
+# above) - do not rewrite to C# 12 collection expressions.
+csharp_style_prefer_collection_expression = false
+dotnet_diagnostic.IDE0028.severity = none
+dotnet_diagnostic.IDE0300.severity = none
+dotnet_diagnostic.IDE0301.severity = none
+dotnet_diagnostic.IDE0305.severity = none
+
+# Unity fake-null: destroyed-but-referenced UnityEngine.Object instances must
+# keep the overloaded == null check; `is null` patterns would bypass it.
+dotnet_diagnostic.IDE0031.severity = none
+
+# Unused parameters on Harmony patch methods are intentional - they bind the
+# patch to the target method's signature by name.
+dotnet_diagnostic.IDE0060.severity = none
+
+# Unity resource lookups resolve against the game's own assets, which are
+# never part of this project - the inspection is always a false positive here.
+resharper_unity_unknown_resource_highlighting = none

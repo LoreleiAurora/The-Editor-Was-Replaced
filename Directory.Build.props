@@ -1,0 +1,97 @@
+<Project>
+
+  <PropertyGroup>
+    <!--
+        Override: Set the TFWR_GAME_DIR environment variable
+        to point to your game install if it's not in the
+        default Steam location.
+
+        Example: export TFWR_GAME_DIR="/games/Steam/steamapps/common/The Farmer Was Replaced"
+    -->
+    <TFWRGameDir Condition="'$(TFWR_GAME_DIR)' != ''">$(TFWR_GAME_DIR)</TFWRGameDir>
+  </PropertyGroup>
+
+  <!--
+      Windows
+      Default: C:\Program Files (x86)\Steam\steamapps\common\...
+  -->
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT' And '$(TFWRGameDir)' == ''">
+    <TFWRGameDir>C:\Program Files (x86)\Steam\steamapps\common\The Farmer Was Replaced</TFWRGameDir>
+    <TFWRManagedDir>$(TFWRGameDir)\The Farmer Was Replaced_Data\Managed</TFWRManagedDir>
+    <TFWRPluginsDir>$(TFWRGameDir)\BepInEx\plugins</TFWRPluginsDir>
+  </PropertyGroup>
+
+  <!--
+      Unix (macOS + Linux)
+      $(OS) is "Unix" for both macOS and Linux.
+      We detect the app bundle (.app) to distinguish macOS.
+  -->
+  <PropertyGroup Condition="'$(OS)' == 'Unix' And '$(TFWRGameDir)' == ''">
+    <!-- macOS: ~/Library/Application Support/Steam/steamapps/common/... -->
+    <TFWRMacDir>$(HOME)/Library/Application Support/Steam/steamapps/common/The Farmer Was Replaced</TFWRMacDir>
+    <!-- Linux: ~/.steam/steam/steamapps/common/... or ~/.local/share/Steam/... -->
+    <TFWRLinuxDir>$(HOME)/.steam/steam/steamapps/common/The Farmer Was Replaced</TFWRLinuxDir>
+    <TFWRLinuxDirAlt>$(HOME)/.local/share/Steam/steamapps/common/The Farmer Was Replaced</TFWRLinuxDirAlt>
+  </PropertyGroup>
+
+  <!-- macOS app bundle detection -->
+  <PropertyGroup Condition="'$(OS)' == 'Unix' And Exists('$(TFWRMacDir)/TheFarmerWasReplaced.app') And '$(TFWRGameDir)' == ''">
+    <TFWRGameDir>$(TFWRMacDir)</TFWRGameDir>
+    <!-- macOS: .app/Contents/Resources/Data/Managed or .app/Contents/Data/Managed -->
+    <TFWRManagedDir Condition="Exists('$(TFWRMacDir)/TheFarmerWasReplaced.app/Contents/Resources/Data/Managed')">$(TFWRMacDir)/TheFarmerWasReplaced.app/Contents/Resources/Data/Managed</TFWRManagedDir>
+    <TFWRManagedDir Condition="Exists('$(TFWRMacDir)/TheFarmerWasReplaced.app/Contents/Data/Managed') And '$(TFWRManagedDir)' == ''">$(TFWRMacDir)/TheFarmerWasReplaced.app/Contents/Data/Managed</TFWRManagedDir>
+    <TFWRPluginsDir>$(TFWRMacDir)/BepInEx/plugins</TFWRPluginsDir>
+  </PropertyGroup>
+
+  <!-- Linux detection -->
+  <PropertyGroup Condition="'$(OS)' == 'Unix' And Exists('$(TFWRLinuxDir)/The Farmer Was Replaced_Data') And '$(TFWRGameDir)' == ''">
+    <TFWRGameDir>$(TFWRLinuxDir)</TFWRGameDir>
+    <TFWRManagedDir>$(TFWRLinuxDir)/The Farmer Was Replaced_Data/Managed</TFWRManagedDir>
+    <TFWRPluginsDir>$(TFWRLinuxDir)/BepInEx/plugins</TFWRPluginsDir>
+  </PropertyGroup>
+
+  <!-- Linux alt location -->
+  <PropertyGroup Condition="'$(OS)' == 'Unix' And Exists('$(TFWRLinuxDirAlt)/The Farmer Was Replaced_Data') And '$(TFWRGameDir)' == ''">
+    <TFWRGameDir>$(TFWRLinuxDirAlt)</TFWRGameDir>
+    <TFWRManagedDir>$(TFWRLinuxDirAlt)/The Farmer Was Replaced_Data/Managed</TFWRManagedDir>
+    <TFWRPluginsDir>$(TFWRLinuxDirAlt)/BepInEx/plugins</TFWRPluginsDir>
+  </PropertyGroup>
+
+  <!--
+      Final resolution
+      If TFWRGameDir was set via env var, resolve sub-paths
+      based on which layout exists on disk.
+  -->
+  <PropertyGroup Condition="'$(TFWRGameDir)' != ''">
+
+    <!-- Windows / Linux flat layout -->
+    <TFWRManagedDir Condition="'$(TFWRManagedDir)' == '' And Exists('$(TFWRGameDir)/The Farmer Was Replaced_Data/Managed')">$(TFWRGameDir)/The Farmer Was Replaced_Data/Managed</TFWRManagedDir>
+
+    <!-- macOS app bundle: Contents/Resources/Data/Managed -->
+    <TFWRManagedDir Condition="'$(TFWRManagedDir)' == '' And Exists('$(TFWRGameDir)/TheFarmerWasReplaced.app/Contents/Resources/Data/Managed')">$(TFWRGameDir)/TheFarmerWasReplaced.app/Contents/Resources/Data/Managed</TFWRManagedDir>
+
+    <!-- macOS app bundle: Contents/Data/Managed (older Unity) -->
+    <TFWRManagedDir Condition="'$(TFWRManagedDir)' == '' And Exists('$(TFWRGameDir)/TheFarmerWasReplaced.app/Contents/Data/Managed')">$(TFWRGameDir)/TheFarmerWasReplaced.app/Contents/Data/Managed</TFWRManagedDir>
+
+    <!-- Plugins always at game root -->
+    <TFWRPluginsDir Condition="'$(TFWRPluginsDir)' == ''">$(TFWRGameDir)/BepInEx/plugins</TFWRPluginsDir>
+
+    <!-- Expose to .csproj -->
+    <GameDir>$(TFWRGameDir)</GameDir>
+    <ManagedPath>$(TFWRManagedDir)</ManagedPath>
+    <PluginsPath>$(TFWRPluginsDir)</PluginsPath>
+  </PropertyGroup>
+
+  <!--
+      Safety check
+      If nothing resolved, show a helpful error.
+  -->
+  <Target Name="CheckGameDir" BeforeTargets="Restore">
+    <Error Condition="'$(TFWRGameDir)' == '' Or '$(TFWRManagedDir)' == ''"
+           Text="Could not locate the game. Set the TFWR_GAME_DIR environment variable to your game install path."/>
+    <Message Importance="High" Text="Game:     $(TFWRGameDir)"/>
+    <Message Importance="High" Text="Managed:  $(TFWRManagedDir)"/>
+    <Message Importance="High" Text="Plugins:  $(TFWRPluginsDir)"/>
+  </Target>
+
+</Project>

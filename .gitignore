@@ -1,0 +1,20 @@
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+x64/
+x86/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+dist/
+
+# Decompiled game sources
+decompiled/
+
+# Python
+__pycache__/
+
+# Rider local settings
+*.sln.DotSettings.user
