@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+First Thunderstore release. Links the repository and adds a screenshot
+of the mod to the README.
+
 ## 1.0.0
 
 First release.
