@@ -23,6 +23,12 @@ buttons](https://raw.githubusercontent.com/LoreleiAurora/The-Editor-Was-Replaced
 - **Search** - filter the tree by name; focus keybind (Ctrl+K by default);
   while the box holds text, Escape clears it first instead of opening the
   pause menu.
+- **Output console bar** - the game's output page becomes a Chrome-style
+  console docked at the bottom edge beside the sidebar: an always-there
+  strip with an unread dot, expand/clear buttons, read-only selectable
+  text, wheel scrolling, a drag-to-resize top edge, and a Ctrl+J toggle
+  keybind. The game's warning icon expands it; size and state are
+  remembered per save.
 - **Subdirectories & dotted imports** - `utils/helpers.py` is importable
   as `import utils.helpers`; files live in real subdirectories on disk
   and round-trip through the game's save.
@@ -71,6 +77,8 @@ src/
               WatcherPatches (thin adapters), ExternalFileChanges (runtime service)
   Sidebar/    SidebarPanel + tree/rows/search/top-buttons,
               ScrollPatches, GameInputPatches, StatePersistence
+  Output/     OutputBar (docked console), OutputPatches (output-page
+              redirect), OutputResizeHandle
   Windows/    EditorWindows (registry), TrackedWindow, WindowTitleUi,
               WindowChrome, WindowCapturePatches
 

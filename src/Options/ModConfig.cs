@@ -29,4 +29,7 @@ internal static class ModConfig
 
   public static bool IsFocusSearchPressed() =>
     OptionHolder.GetKeyCombination(ModOptions.FocusSidebarSearch).IsKeyPressed(pressedRightThisFrame: true);
+
+  public static bool IsToggleOutputBarPressed() =>
+    OptionHolder.GetKeyCombination(ModOptions.ToggleOutputBar).IsKeyPressed(pressedRightThisFrame: true);
 }

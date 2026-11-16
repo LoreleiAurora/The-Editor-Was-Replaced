@@ -7,6 +7,7 @@ using TheEditorWasReplaced.CodeFiles;
 using TheEditorWasReplaced.Docs;
 using TheEditorWasReplaced.Editor;
 using TheEditorWasReplaced.Options;
+using TheEditorWasReplaced.Output;
 using TheEditorWasReplaced.Sidebar;
 using TheEditorWasReplaced.Windows;
 
@@ -39,6 +40,8 @@ internal static class Patcher
     patch(harmony, GameApi.GetWorldWordRect, nameof(WindowCapturePatches.GetWorldWordRectPrefix), typeof(WindowCapturePatches), prefix: true);
     patch(harmony, GameApi.GetWorldLineRect, nameof(WindowCapturePatches.GetWorldLineRectPrefix), typeof(WindowCapturePatches), prefix: true);
     patch(harmony, GameApi.LoadDoc, nameof(DocsPatches.LoadDocPostfix), typeof(DocsPatches));
+    patch(harmony, GameApi.OpenAndGoTo, nameof(OutputPatches.OpenAndGoToPrefix), typeof(OutputPatches), prefix: true);
+    patch(harmony, GameApi.DocsWindowLoadDoc, nameof(OutputPatches.LoadDocPrefix), typeof(OutputPatches), prefix: true);
     patch(harmony, GameApi.OnCodeInserted, nameof(CodeIndentPatches.OnCodeInsertedPrefix), typeof(CodeIndentPatches), prefix: true);
     patch(harmony, GameApi.UpdateTokens, nameof(CodeIndentPatches.UpdateTokensPrefix), typeof(CodeIndentPatches), prefix: true);
     patch(harmony, GameApi.Tokenize, nameof(ImportPatches.TokenizePostfix), typeof(ImportPatches));

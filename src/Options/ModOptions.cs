@@ -6,6 +6,8 @@ internal static class ModOptions
 
   public const string FocusSidebarSearch = "focus sidebar search";
 
+  public const string ToggleOutputBar = "toggle output bar";
+
   public const string SidebarIndent = "sidebar indent";
 
   public const string ShowFilePaths = "show file paths";

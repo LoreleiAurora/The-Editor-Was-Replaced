@@ -45,6 +45,16 @@ internal static class GameOptions
     focus.importance = 2f;
     _options.Add(focus);
 
+    var toggleOutput = UnityEngine.ScriptableObject.CreateInstance<KeyBindOptionSO>();
+    toggleOutput.optionUI = keybindTemplate.optionUI;
+    toggleOutput.name = ModOptions.ToggleOutputBar;
+    toggleOutput.optionName = ModOptions.ToggleOutputBar;
+    toggleOutput.tooltip = "Show or hide the output console bar at the bottom of the screen.";
+    toggleOutput.defaultValue = "Ctrl J";
+    toggleOutput.category = Category;
+    toggleOutput.importance = 2.5f;
+    _options.Add(toggleOutput);
+
     var indent = UnityEngine.ScriptableObject.CreateInstance<CycleOptionSO>();
     indent.optionUI = cycleTemplate.optionUI;
     indent.name = ModOptions.SidebarIndent;

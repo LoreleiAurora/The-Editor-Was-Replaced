@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """Post-processes assets/icons-atlas.png for the mod's built-in PNG decoder
-(8-bit RGBA, no interlace, filter type 0 rows) and extends the 3x3 montage
-by one row with the sidebar's Run and Stop icons - those two buttons use
-sprites drawn here, because the game's own run/stop sprites are not part
-of the Font Awesome PNG set. Standard library only."""
+(8-bit RGBA, no interlace, filter type 0 rows) and fills the two cells
+after the montage's icons with the sidebar's Run and Stop icons - those two
+buttons use sprites drawn here, because the game's own run/stop sprites are
+not part of the icon PNG set. The cells go into the last montage row's free
+slots when there is room, and a row is appended otherwise. The number of
+icons the montage placed is passed as CELL_COUNT (the montage frame can
+hold blank padding cells that must not be counted). Standard library only."""
 import struct
 import sys
 import zlib
 
 PATH = sys.argv[1] if len(sys.argv) > 1 else "assets/icons-atlas.png"
+if len(sys.argv) < 3:
+  raise SystemExit("usage: normalize-atlas.py ATLAS.png CELL_COUNT")
+CELLS = int(sys.argv[2])
 CELL = 256
 COLUMNS = 3
 EXTRA_CELLS = 2  # run, stop
@@ -92,39 +98,48 @@ def cell(buf, w, index):
 
 def fill_rect(buf, w, top, left, x0, y0, x1, y1):
   for y in range(top + y0, top + y1 + 1):
-    base = (y * w + left) * 4
+    base = y * w * 4
     for x in range(left + x0, left + x1 + 1):
       i = base + x * 4
       buf[i:i + 4] = b"\xff\xff\xff\xff"
 
 
-def draw_run_and_stop(buf, w, first_extra_row):
-  """Cell 9 (row below the montage, col 0): white play triangle.
-    Cell 10 (same row, col 1): white stop square."""
-  top = first_extra_row * CELL
+def draw_run_and_stop(buf, w, cells):
+  """Cell `cells` (right after the montage's last cell): white play
+    triangle. Cell `cells + 1`: white stop square."""
+  top = (cells // COLUMNS) * CELL
+  left = (cells % COLUMNS) * CELL
   # play triangle: vertical back edge at x=88 (y 64..192), apex at (200, 128)
   for y in range(64, 193):
     t = abs(y - 128) / 64.0
     x_end = 88 + int((200 - 88) * (1 - t))
     base = (top + y) * w * 4
-    for x in range(88, x_end + 1):
+    for x in range(left + 88, left + x_end + 1):
       i = base + x * 4
       buf[i:i + 4] = b"\xff\xff\xff\xff"
+  left += CELL
+  if left >= w:
+    left = 0
+    top += CELL
   # stop square: 100x100 centered in its cell
-  fill_rect(buf, w, top, CELL, 78, 78, 178, 178)
+  fill_rect(buf, w, top, left, 78, 78, 178, 178)
 
 
 def main():
   data = open(PATH, "rb").read()
   w, h, raw = read_png(data)
   rgba = bytearray(unfilter(w, h, raw))
-  extra_rows = (EXTRA_CELLS + COLUMNS - 1) // COLUMNS
-  new_h = h + extra_rows * CELL
-  rgba += b"\x00" * (w * extra_rows * CELL * 4)
-  draw_run_and_stop(rgba, w, h // CELL)
-  write_png(PATH, w, new_h, bytes(rgba))
-  print(f"normalized+extended {PATH}: {w}x{new_h} RGBA, filter-0 rows, "
-      f"{w * h // (CELL * CELL)} + {EXTRA_CELLS} cells")
+  slots = (w // CELL) * (h // CELL)
+  if not 0 < CELLS <= slots:
+    raise SystemExit(f"{CELLS} montage cells do not fit {slots} atlas slots")
+  rows_needed = (CELLS + EXTRA_CELLS + COLUMNS - 1) // COLUMNS
+  rows_have = h // CELL
+  if rows_needed > rows_have:
+    rgba += b"\x00" * (w * (rows_needed - rows_have) * CELL * 4)
+  draw_run_and_stop(rgba, w, CELLS)
+  write_png(PATH, w, rows_needed * CELL, bytes(rgba))
+  print(f"normalized+extended {PATH}: {w}x{rows_needed * CELL} RGBA, filter-0 "
+      f"rows, {CELLS} + {EXTRA_CELLS} cells")
 
 
 if __name__ == "__main__":

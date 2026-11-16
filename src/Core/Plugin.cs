@@ -6,6 +6,7 @@ using HarmonyLib;
 using TheEditorWasReplaced.Api;
 using TheEditorWasReplaced.CodeFiles;
 using TheEditorWasReplaced.Options;
+using TheEditorWasReplaced.Output;
 using TheEditorWasReplaced.Sidebar;
 using TheEditorWasReplaced.Windows;
 using UnityEngine;
@@ -57,10 +58,13 @@ public class Plugin : BaseUnityPlugin
     try
     {
       SidebarPanel.Tick();
+      OutputBar.Tick();
       EditorWindows.Tick();
       ExternalFileChanges.ProcessDeleted();
       if (ModConfig.IsFocusSearchPressed())
         SidebarSearch.FocusSearch();
+      if (ModConfig.IsToggleOutputBarPressed())
+        OutputBar.Toggle();
     }
     catch (Exception e)
     {

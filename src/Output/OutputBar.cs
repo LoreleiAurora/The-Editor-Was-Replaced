@@ -1,0 +1,564 @@
+using TheEditorWasReplaced.Core;
+using TheEditorWasReplaced.Shared;
+using TheEditorWasReplaced.Sidebar;
+using TheEditorWasReplaced.Windows;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace TheEditorWasReplaced.Output;
+
+// Chrome-style console docked at the bottom edge of the screen, right of
+// the sidebar: an always-present strip that expands into a scrollable
+// read-only view of the game's output logger. Replaces the game's
+// docs/output.md floating window - OutputPatches redirects the entry
+// points that used to open it.
+internal static class OutputBar
+{
+  private const string _barName = "TEWR_OutputBar";
+
+  internal const float StripHeight = 56f;
+
+  internal const float DefaultHeight = 260f;
+
+  internal const float MinHeight = 140f;
+
+  private const float _minBarWidth = 240f;
+
+  private const float _buttonSize = 44f;
+
+  private const float _buttonGap = 4f;
+
+  private const float _handleThickness = 10f;
+
+  private const float _textInsetX = 14f;
+
+  private const float _textInsetY = 6f;
+
+  private const float _scrollbarWidth = 6f;
+
+  private const float _textFontSize = 24f;
+
+  private static readonly Color _panelColor = new(0.09f, 0.10f, 0.12f, 0.95f);
+
+  private static readonly Color _stripColor = new(0.15f, 0.17f, 0.20f);
+
+  private static readonly Color _buttonBackground = new(0.22f, 0.25f, 0.29f);
+
+  private static readonly Color _textColor = new(0.92f, 0.93f, 0.95f);
+
+  private static readonly Color _iconColor = new(0.75f, 0.78f, 0.82f);
+
+  private static readonly Color _unreadColor = new(0.95f, 0.32f, 0.32f);
+
+  private static RectTransform _bar;
+
+  private static RectTransform _strip;
+
+  private static RectTransform _content;
+
+  private static RectTransform _handle;
+
+  private static Image _unreadDot;
+
+  private static Image _expandIcon;
+
+  private static ScrollRect _bodyScroll;
+
+  private static TMP_InputField _field;
+
+  private static TMP_Text _text;
+
+  private static TewrTextTooltip _stripTooltip;
+
+  private static TewrTextTooltip _expandTooltip;
+
+  private static Canvas _rootCanvas;
+
+  private static Logger _logger;
+
+  private static object _workspace;
+
+  private static bool _expanded = true;
+
+  private static bool _dirty = true;
+
+  private static bool _unread;
+
+  private static bool _ensureFailed;
+
+  private static bool _optionSubscribed;
+
+  private static float _height = DefaultHeight;
+
+  private static float _maxHeight = DefaultHeight;
+
+  private static float _layoutCanvasWidth = -1f;
+
+  private static float _layoutCanvasHeight = -1f;
+
+  private static float _layoutScale = -1f;
+
+  private static Vector2 _dragStartPointer;
+
+  private static float _dragStartHeight;
+
+  private static Sprite _dotSprite;
+
+  internal static bool Expanded => _expanded;
+
+  internal static float Height => _height;
+
+  // the patches use this to decide between the bar and the game's page
+  internal static bool CanHandle => _bar != null && _bar;
+
+  internal static bool IsPointerOver =>
+    _bar != null && _bar && _bar.gameObject.activeInHierarchy &&
+    RectTransformUtility.RectangleContainsScreenPoint(_bar, Input.mousePosition);
+
+  internal static void Tick()
+  {
+    syncWorkspace();
+    if (_bar == null || !_bar)
+      return;
+    updatePauseVisibility();
+    updateLogger();
+    syncLayout();
+    if (_dirty)
+      refreshText();
+    refreshUnread();
+  }
+
+  internal static void Show()
+  {
+    SetExpanded(true);
+  }
+
+  internal static void Toggle()
+  {
+    SetExpanded(!_expanded);
+  }
+
+  internal static void SetExpanded(bool expanded)
+  {
+    _expanded = expanded;
+    if (expanded)
+      _unread = false;
+    if (_bar != null && _bar)
+      applyBarSize();
+  }
+
+  internal static void SetHeight(float height)
+  {
+    if (_bar != null && _bar)
+    {
+      _height = Mathf.Clamp(height, MinHeight, _maxHeight);
+      if (_expanded)
+        applyBarSize();
+      return;
+    }
+    // no panel yet (save load): remember what the save asked for; the
+    // clamp happens in applyLayout once the real maximum is known
+    _height = float.IsNaN(height) || float.IsInfinity(height) ? DefaultHeight : height;
+  }
+
+  internal static void BeginResize(PointerEventData eventData)
+  {
+    if (_bar == null || !_bar)
+      return;
+    RectTransformUtility.ScreenPointToLocalPointInRectangle(
+      _bar, eventData.position, eventData.pressEventCamera, out _dragStartPointer);
+    _dragStartHeight = _height;
+  }
+
+  internal static void UpdateResize(PointerEventData eventData)
+  {
+    if (_bar == null || !_bar || !_expanded)
+      return;
+    if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+          _bar, eventData.position, eventData.pressEventCamera, out var pointer))
+      return;
+    SetHeight(_dragStartHeight + (pointer.y - _dragStartPointer.y));
+  }
+
+  // the workspace change flow mirrors SidebarPanel: the panel dies with the
+  // old canvas, the logger subscription survives because MainSim does
+  private static void syncWorkspace()
+  {
+    var workspace = EditorWindows.CurrentWorkspace;
+    if (ReferenceEquals(_workspace, workspace))
+      return;
+    _workspace = workspace;
+    _ensureFailed = false;
+    reset();
+    ensureForWorkspace();
+  }
+
+  private static void ensureForWorkspace()
+  {
+    if (_workspace is not Component workspaceComponent)
+      return;
+    var rootCanvas = workspaceComponent.GetComponentInParent<Canvas>();
+    if (rootCanvas == null)
+    {
+      if (!_ensureFailed)
+      {
+        _ensureFailed = true;
+        Plugin.Logger.LogWarning("No canvas found above the workspace; output bar unavailable.");
+      }
+      return;
+    }
+    ensure(rootCanvas);
+  }
+
+  private static void ensure(Canvas rootCanvas)
+  {
+    if (_bar != null && _bar)
+      return;
+    _rootCanvas = rootCanvas;
+    _bar = new GameObject(_barName, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+    _bar.SetParent(rootCanvas.transform, false);
+    var image = _bar.GetComponent<Image>();
+    image.color = _panelColor;
+    image.raycastTarget = true;
+
+    createStrip();
+    createBody();
+    createHandle();
+    SetExpanded(_expanded);
+    applyLayout((RectTransform)rootCanvas.transform, uiScale());
+    _dirty = true;
+    Plugin.Logger.LogInfo($"Created {_barName} ({StripHeight:0} strip, default body {DefaultHeight:0}).");
+    if (!_optionSubscribed)
+    {
+      _optionSubscribed = true;
+      OptionHolder.OnOptionChanged += onOptionChanged;
+    }
+  }
+
+  private static void createStrip()
+  {
+    _strip = new GameObject("TEWR_OutputStrip", typeof(RectTransform), typeof(Image), typeof(Button))
+      .GetComponent<RectTransform>();
+    _strip.SetParent(_bar, false);
+    _strip.anchorMin = new Vector2(0f, 1f);
+    _strip.anchorMax = new Vector2(1f, 1f);
+    _strip.pivot = new Vector2(0.5f, 1f);
+    _strip.offsetMin = new Vector2(0f, -StripHeight);
+    _strip.offsetMax = new Vector2(0f, 0f);
+    var stripImage = _strip.GetComponent<Image>();
+    stripImage.color = _stripColor;
+    var stripButton = _strip.GetComponent<Button>();
+    stripButton.targetGraphic = stripImage;
+    stripButton.onClick.AddListener(Show);
+    _stripTooltip = TewrTextTooltip.Attach(_strip.gameObject, "Expand the output console");
+
+    UiFactory.CreateIcon(_strip, "TerminalIcon", ModIcons.TerminalSprite(26f), _iconColor, 26f, new Vector2(28f, 0f));
+    _unreadDot = createUnreadDot(_strip);
+    var label = UiFactory.CreateTmpText(_strip, "Label", _textFontSize, _textColor, TextAlignmentOptions.MidlineLeft);
+    label.rectTransform.offsetMin = new Vector2(48f, 0f);
+    label.rectTransform.offsetMax = new Vector2(-2f * _buttonSize - 2f * _buttonGap - 16f, 0f);
+    label.text = "Output";
+    label.raycastTarget = false;
+
+    var clearRect = UiFactory.CreateIconButton("TEWR_OutputClear", _strip, _buttonBackground,
+      ModIcons.TrashSprite(28f), new Vector2(7f, 7f), out var clearButton);
+    placeStripButton(clearRect, 0);
+    clearButton.onClick.AddListener(clearOutput);
+    TewrTextTooltip.Attach(clearRect.gameObject, "Clear the output");
+
+    var expandRect = UiFactory.CreateIconButton("TEWR_OutputExpand", _strip, _buttonBackground,
+      null, new Vector2(7f, 7f), out var expandButton);
+    placeStripButton(expandRect, 1);
+    expandButton.onClick.AddListener(Toggle);
+    _expandIcon = expandRect.Find("Icon").GetComponent<Image>();
+    _expandIcon.sprite = ModIcons.CaretUpSprite(28f);
+    _expandTooltip = TewrTextTooltip.Attach(expandRect.gameObject, "Expand the output console");
+  }
+
+  private static void createBody()
+  {
+    var viewport = new GameObject("TEWR_OutputViewport", typeof(RectTransform), typeof(Image), typeof(Mask), typeof(ScrollRect))
+      .GetComponent<RectTransform>();
+    viewport.SetParent(_bar, false);
+    viewport.anchorMin = Vector2.zero;
+    viewport.anchorMax = Vector2.one;
+    viewport.offsetMin = Vector2.zero;
+    viewport.offsetMax = new Vector2(0f, -StripHeight);
+    viewport.GetComponent<Mask>().showMaskGraphic = false;
+    _bodyScroll = viewport.GetComponent<ScrollRect>();
+    _bodyScroll.horizontal = false;
+    _bodyScroll.vertical = true;
+    _bodyScroll.movementType = ScrollRect.MovementType.Clamped;
+    _bodyScroll.scrollSensitivity = 24f;
+    _bodyScroll.verticalScrollbar = createScrollbar();
+    _bodyScroll.verticalScrollbarSpacing = 4f;
+
+    _content = new GameObject("TEWR_OutputContent", typeof(RectTransform)).GetComponent<RectTransform>();
+    _content.SetParent(viewport, false);
+    _content.anchorMin = new Vector2(0f, 1f);
+    _content.anchorMax = new Vector2(1f, 1f);
+    _content.pivot = new Vector2(0.5f, 1f);
+    _content.anchoredPosition = Vector2.zero;
+    _content.sizeDelta = Vector2.zero;
+    _bodyScroll.content = _content;
+    _bodyScroll.viewport = viewport;
+
+    _field = _content.gameObject.AddComponent<TMP_InputField>();
+    _field.readOnly = true;
+    _field.lineType = TMP_InputField.LineType.MultiLineNewline;
+    _text = UiFactory.CreateTmpText(_content, "Text", _textFontSize, _textColor, TextAlignmentOptions.TopLeft);
+    _text.richText = true;
+    _text.rectTransform.offsetMin = new Vector2(_textInsetX, _textInsetY);
+    _text.rectTransform.offsetMax = new Vector2(-SidebarPanel.Margin - _scrollbarWidth - _textInsetX, -_textInsetY);
+    _field.textComponent = _text;
+    _field.text = string.Empty;
+    TewrScrollForwarder.Attach(_text.gameObject, _bodyScroll);
+    TewrScrollForwarder.Attach(_content.gameObject, _bodyScroll);
+  }
+
+  private static Scrollbar createScrollbar()
+  {
+    var track = new GameObject("TEWR_OutputScrollbar", typeof(RectTransform), typeof(Image))
+      .GetComponent<RectTransform>();
+    track.SetParent(_bar, false);
+    track.anchorMin = new Vector2(1f, 0f);
+    track.anchorMax = new Vector2(1f, 1f);
+    track.pivot = new Vector2(1f, 0.5f);
+    track.offsetMin = new Vector2(-SidebarPanel.Margin - _scrollbarWidth, 4f);
+    track.offsetMax = new Vector2(-SidebarPanel.Margin, -StripHeight - 4f);
+    track.GetComponent<Image>().color = new Color(0.13f, 0.15f, 0.18f);
+
+    var scrollbar = track.gameObject.AddComponent<Scrollbar>();
+    scrollbar.direction = Scrollbar.Direction.BottomToTop;
+    var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+    handle.transform.SetParent(track, false);
+    handle.rectTransform.anchorMin = new Vector2(0f, 0f);
+    handle.rectTransform.anchorMax = new Vector2(1f, 0f);
+    handle.rectTransform.sizeDelta = Vector2.zero;
+    handle.color = new Color(0.36f, 0.41f, 0.47f);
+    scrollbar.handleRect = handle.rectTransform;
+    scrollbar.targetGraphic = handle;
+    TewrScrollForwarder.Attach(track.gameObject, _bodyScroll);
+    return scrollbar;
+  }
+
+  private static void createHandle()
+  {
+    _handle = new GameObject("TEWR_OutputResizeHandle", typeof(RectTransform), typeof(Image))
+      .GetComponent<RectTransform>();
+    _handle.SetParent(_bar, false);
+    _handle.anchorMin = new Vector2(0f, 1f);
+    _handle.anchorMax = new Vector2(1f, 1f);
+    _handle.pivot = new Vector2(0.5f, 1f);
+    _handle.offsetMin = new Vector2(0f, -_handleThickness);
+    _handle.offsetMax = new Vector2(0f, 0f);
+    TewrResizeHandle.Attach(_handle.gameObject, BeginResize, UpdateResize, null);
+    TewrTextTooltip.Attach(_handle.gameObject, "Drag to resize");
+  }
+
+  private static Image createUnreadDot(RectTransform parent)
+  {
+    var dot = new GameObject("UnreadDot", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+    dot.transform.SetParent(parent, false);
+    dot.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+    dot.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+    dot.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+    dot.rectTransform.sizeDelta = new Vector2(10f, 10f);
+    dot.rectTransform.anchoredPosition = new Vector2(44f, 10f);
+    dot.sprite = dotSprite();
+    dot.color = _unreadColor;
+    dot.raycastTarget = false;
+    dot.gameObject.SetActive(false);
+    return dot;
+  }
+
+  // the bar spans from the sidebar's right edge to the screen's right edge
+  // at any UI scale: with the pivot on the right edge, the scaled left edge
+  // lands at SidebarPanel.Width * scale and the right edge stays anchored
+  private static void applyLayout(RectTransform canvasRect, float scale)
+  {
+    _layoutCanvasWidth = canvasRect.rect.width;
+    _layoutCanvasHeight = canvasRect.rect.height;
+    _layoutScale = scale;
+    float left = _layoutCanvasWidth + SidebarPanel.Width - _layoutCanvasWidth / scale;
+    float maxLeft = _layoutCanvasWidth - _minBarWidth;
+    if (left > maxLeft)
+      left = Mathf.Max(0f, maxLeft);
+    _maxHeight = Mathf.Max(MinHeight,
+      _layoutCanvasHeight / scale - SidebarPanel.HudInset - SidebarPanel.Margin);
+    _bar.anchorMin = new Vector2(0f, 0f);
+    _bar.anchorMax = new Vector2(1f, 0f);
+    _bar.pivot = new Vector2(1f, 0f);
+    _bar.offsetMin = new Vector2(left, 0f);
+    _bar.localScale = new Vector3(scale, scale, 1f);
+    SetHeight(_height);
+  }
+
+  private static void applyBarSize()
+  {
+    float height = _expanded ? Mathf.Clamp(_height, MinHeight, _maxHeight) : StripHeight;
+    _bar.offsetMax = new Vector2(0f, height);
+    _bodyScroll.gameObject.SetActive(_expanded);
+    _handle.gameObject.SetActive(_expanded);
+    _expandIcon.sprite = _expanded ? ModIcons.CaretDownSprite(28f) : ModIcons.CaretUpSprite(28f);
+    if (_expandTooltip != null)
+      _expandTooltip.Text = _expanded ? "Collapse the output console" : "Expand the output console";
+    if (_stripTooltip != null)
+      _stripTooltip.Text = _expanded
+        ? "The game's output: prints, warnings and errors"
+        : "Expand the output console";
+    if (_expanded)
+      refreshText();
+  }
+
+  private static void syncLayout()
+  {
+    if (_rootCanvas == null)
+      return;
+    var canvasRect = (RectTransform)_rootCanvas.transform;
+    float scale = uiScale();
+    if (Mathf.Approximately(canvasRect.rect.width, _layoutCanvasWidth) &&
+        Mathf.Approximately(canvasRect.rect.height, _layoutCanvasHeight) &&
+        Mathf.Approximately(scale, _layoutScale))
+      return;
+    applyLayout(canvasRect, scale);
+  }
+
+  private static void updatePauseVisibility()
+  {
+    var menu = MainSim.Inst != null ? MainSim.Inst.menu : null;
+    if (menu == null)
+      return;
+    bool pauseOpen = menu.gameObject.activeInHierarchy;
+    if (_bar.gameObject.activeSelf == pauseOpen)
+      _bar.gameObject.SetActive(!pauseOpen);
+  }
+
+  // MainSim is recreated across save loads and brings a new Logger with it,
+  // so the subscription tracks the instance instead of the panel lifetime
+  private static void updateLogger()
+  {
+    var sim = MainSim.Inst;
+    var logger = sim != null ? sim.Logger : null;
+    if (ReferenceEquals(_logger, logger))
+      return;
+    if (_logger != null)
+      _logger.OnOutputChanged -= onOutputChanged;
+    _logger = logger;
+    if (_logger != null)
+      _logger.OnOutputChanged += onOutputChanged;
+    _dirty = true;
+  }
+
+  private static void onOutputChanged()
+  {
+    _dirty = true;
+    if (!_expanded)
+      _unread = true;
+  }
+
+  private static void refreshText()
+  {
+    _dirty = false;
+    if (_field == null || !_field)
+      return;
+    string value = _logger != null ? _logger.GetOutputString() : string.Empty;
+    if (string.IsNullOrEmpty(value))
+      _unread = false;
+    if (_field.text == value)
+      return;
+    if (!_bodyScroll.gameObject.activeSelf)
+    {
+      // collapsed: apply on the next expand instead of layouting a hidden body
+      _dirty = true;
+      return;
+    }
+    bool atBottom = _bodyScroll.verticalNormalizedPosition <= 0.02f;
+    _field.text = value;
+    Canvas.ForceUpdateCanvases();
+    _content.sizeDelta = new Vector2(0f, _text.preferredHeight + 2f * _textInsetY);
+    if (atBottom)
+      _bodyScroll.verticalNormalizedPosition = 0f;
+  }
+
+  private static void refreshUnread()
+  {
+    if (_unreadDot != null && _unreadDot)
+      _unreadDot.gameObject.SetActive(_unread && !_expanded);
+  }
+
+  private static void clearOutput()
+  {
+    var logger = MainSim.Inst != null ? MainSim.Inst.Logger : null;
+    logger?.Clear();
+  }
+
+  private static void placeStripButton(RectTransform rect, int index)
+  {
+    rect.anchorMin = new Vector2(1f, 0.5f);
+    rect.anchorMax = new Vector2(1f, 0.5f);
+    rect.pivot = new Vector2(1f, 0.5f);
+    rect.sizeDelta = new Vector2(_buttonSize, _buttonSize);
+    rect.anchoredPosition = new Vector2(
+      -(_buttonSize / 2f + _buttonGap + index * (_buttonSize + _buttonGap)), 0f);
+  }
+
+  private static float uiScale()
+  {
+    return Mathf.Max(0.5f, OptionHolder.GetFloat("UI size", 1f));
+  }
+
+  private static void onOptionChanged(string option)
+  {
+    if (option == "UI size")
+      syncLayout();
+  }
+
+  private static Sprite dotSprite()
+  {
+    if (_dotSprite != null)
+      return _dotSprite;
+    const int size = 16;
+    var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+    var pixels = new Color32[size * size];
+    float radius = size * 0.5f - 1f;
+    for (int y = 0; y < size; y++)
+    {
+      for (int x = 0; x < size; x++)
+      {
+        float dx = x - size * 0.5f + 0.5f;
+        float dy = y - size * 0.5f + 0.5f;
+        pixels[y * size + x] = dx * dx + dy * dy <= radius * radius
+          ? new Color32(255, 255, 255, 255)
+          : default(Color32);
+      }
+    }
+    texture.SetPixels32(pixels);
+    texture.Apply(false, true);
+    return _dotSprite = Sprite.Create(
+      texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+  }
+
+  // expanded dirs are not cleared: the load restores them before the next tick
+  private static void reset()
+  {
+    _bar = null;
+    _strip = null;
+    _content = null;
+    _handle = null;
+    _unreadDot = null;
+    _expandIcon = null;
+    _bodyScroll = null;
+    _field = null;
+    _text = null;
+    _stripTooltip = null;
+    _expandTooltip = null;
+    _rootCanvas = null;
+    _layoutCanvasWidth = -1f;
+    _layoutCanvasHeight = -1f;
+    _layoutScale = -1f;
+    _dragStartPointer = Vector2.zero;
+  }
+}

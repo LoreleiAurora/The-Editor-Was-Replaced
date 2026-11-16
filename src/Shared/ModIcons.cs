@@ -29,6 +29,8 @@ internal static class ModIcons
 
   private static Sprite _search;
 
+  private static Sprite _terminal;
+
   private static readonly Dictionary<string, Sprite> _tinted = new();
 
   // color baked into a texture copy: Image.color tints proved unreliable
@@ -144,6 +146,11 @@ internal static class ModIcons
   public static Sprite SearchSprite(float designSize)
   {
     return _search ??= createSprite(EmbeddedResources.ReadBytes(_resourcePrefix + "search.png"), designSize);
+  }
+
+  public static Sprite TerminalSprite(float designSize)
+  {
+    return _terminal ??= createSprite(EmbeddedResources.ReadBytes(_resourcePrefix + "terminal.png"), designSize);
   }
 
   private static Sprite createSprite(byte[] png, float designSize)

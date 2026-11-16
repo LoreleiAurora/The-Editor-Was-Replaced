@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using TheEditorWasReplaced.Api;
 using TheEditorWasReplaced.Core;
+using TheEditorWasReplaced.Output;
 using TheEditorWasReplaced.Windows;
 using UnityEngine;
 
@@ -21,6 +23,10 @@ internal static class StatePersistence
     public string expandedDirs;
 
     public string search;
+
+    public string bar;
+
+    public string barh;
   }
 
   public static void ApplyLoadedState()
@@ -35,11 +41,17 @@ internal static class StatePersistence
     var shown = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"shown\":\"([^\"]*)\"");
     var dirs = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"expandedDirs\":\"([^\"]*)\"");
     var search = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"search\":\"([^\"]*)\"");
-    if (!shown.Success && !dirs.Success && !search.Success)
+    var bar = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"bar\":\"([^\"]*)\"");
+    var barh = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"barh\":\"([^\"]*)\"");
+    if (!shown.Success && !dirs.Success && !search.Success && !bar.Success && !barh.Success)
       return;
 
     SidebarPanel.SetExpandedDirs(unpack(dirs.Success ? dirs.Groups[1].Value : ""));
     SidebarSearch.SetSearchVisible(!search.Success || search.Groups[1].Value != "0");
+    OutputBar.SetExpanded(!bar.Success || bar.Groups[1].Value != "0");
+    if (barh.Success &&
+        float.TryParse(barh.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float barHeight))
+      OutputBar.SetHeight(barHeight);
 
     var states = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
     var parts = unpack(shown.Success ? shown.Groups[1].Value : "");
@@ -61,6 +73,8 @@ internal static class StatePersistence
       shown = pack(EditorWindows.ShownSnapshot().Select(p => p.Key + "|" + (p.Value ? "1" : "0"))),
       expandedDirs = pack(SidebarPanel.ExpandedDirsSnapshot()),
       search = SidebarSearch.SearchVisible ? "1" : "0",
+      bar = OutputBar.Expanded ? "1" : "0",
+      barh = Mathf.RoundToInt(OutputBar.Height).ToString(CultureInfo.InvariantCulture),
     };
     var section = "\"" + _sectionKey + "\":" + JsonUtility.ToJson(data);
     if (json.Contains("\"" + _sectionKey + "\":"))

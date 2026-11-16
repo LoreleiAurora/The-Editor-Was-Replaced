@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0
+
+- Output console bar: the game's output docs page is replaced by a
+  Chrome-style console docked at the bottom edge of the screen, beside
+  the sidebar. An always-present strip expands into a scrollable,
+  selectable read-only view of everything the game prints - with clear
+  and collapse buttons, an unread dot while collapsed, wheel scrolling,
+  a drag-to-resize top edge, and a Ctrl+J toggle keybind. The warning
+  icon and docs/output.md links expand the bar instead of opening the
+  old floating page (which still works as a fallback), and the bar's
+  size and expanded state are remembered per save.
+- Fixed the docs page's stop icon: the atlas builder drew it one cell
+  off from where the docs sprite table reads it.
+
 ## 1.0.1
 
 First Thunderstore release. Links the repository and adds a screenshot

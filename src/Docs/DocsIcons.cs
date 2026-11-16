@@ -22,7 +22,7 @@ internal static class DocsIcons
   private static readonly string[] _names =
   {
     "plus", "caret-down", "caret-up", "xmark", "rotate", "search",
-    "trash", "chevron-right", "folder", "run", "stop",
+    "trash", "chevron-right", "folder", "terminal", "run", "stop",
   };
 
   private static TMP_SpriteAsset _spriteAsset;
