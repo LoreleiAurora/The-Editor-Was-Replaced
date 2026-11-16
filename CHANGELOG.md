@@ -11,6 +11,10 @@
   icon and docs/output.md links expand the bar instead of opening the
   old floating page (which still works as a fallback), and the bar's
   size and expanded state are remembered per save.
+- Sidebar resizer: drag the sidebar's right edge to widen it (from the
+  400-unit default up to half the screen). The top button row re-spreads
+  to fit, the output bar tracks the new width, and it is remembered per
+  save.
 - Fixed the docs page's stop icon: the atlas builder drew it one cell
   off from where the docs sprite table reads it.
 

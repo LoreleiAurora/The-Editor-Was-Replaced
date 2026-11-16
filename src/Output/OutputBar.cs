@@ -100,6 +100,8 @@ internal static class OutputBar
 
   private static float _layoutScale = -1f;
 
+  private static float _layoutSidebarWidth = -1f;
+
   private static Vector2 _dragStartPointer;
 
   private static float _dragStartHeight;
@@ -376,12 +378,14 @@ internal static class OutputBar
 
   // the bar spans from the sidebar's right edge to the screen's right edge
   // at any UI scale: with the pivot on the right edge, the scaled left edge
-  // lands at SidebarPanel.Width * scale and the right edge stays anchored
+  // lands at the sidebar's current width * scale and the right edge stays
+  // anchored
   private static void applyLayout(RectTransform canvasRect, float scale)
   {
     _layoutCanvasWidth = canvasRect.rect.width;
     _layoutCanvasHeight = canvasRect.rect.height;
     _layoutScale = scale;
+    _layoutSidebarWidth = SidebarPanel.Width;
     float left = _layoutCanvasWidth + SidebarPanel.Width - _layoutCanvasWidth / scale;
     float maxLeft = _layoutCanvasWidth - _minBarWidth;
     if (left > maxLeft)
@@ -421,7 +425,8 @@ internal static class OutputBar
     float scale = uiScale();
     if (Mathf.Approximately(canvasRect.rect.width, _layoutCanvasWidth) &&
         Mathf.Approximately(canvasRect.rect.height, _layoutCanvasHeight) &&
-        Mathf.Approximately(scale, _layoutScale))
+        Mathf.Approximately(scale, _layoutScale) &&
+        Mathf.Approximately(SidebarPanel.Width, _layoutSidebarWidth))
       return;
     applyLayout(canvasRect, scale);
   }
@@ -559,6 +564,7 @@ internal static class OutputBar
     _layoutCanvasWidth = -1f;
     _layoutCanvasHeight = -1f;
     _layoutScale = -1f;
+    _layoutSidebarWidth = -1f;
     _dragStartPointer = Vector2.zero;
   }
 }

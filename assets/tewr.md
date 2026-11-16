@@ -22,6 +22,9 @@ the save. Hidden until you enable "show delete buttons" in the options.
 Open files have a brighter row, closed files are dimmed. Closing a file
 does not delete it - it stays in the tree.
 
+Drag the sidebar's right edge to widen it; the tree, the search box and
+the button row re-flow to fit, and the width is remembered per save.
+
 ## The Top Button Row
 
 Six buttons sit above the list, right below the game's resource bar.

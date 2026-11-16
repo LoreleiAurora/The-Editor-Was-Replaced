@@ -27,6 +27,8 @@ internal static class StatePersistence
     public string bar;
 
     public string barh;
+
+    public string sidebarw;
   }
 
   public static void ApplyLoadedState()
@@ -43,7 +45,8 @@ internal static class StatePersistence
     var search = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"search\":\"([^\"]*)\"");
     var bar = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"bar\":\"([^\"]*)\"");
     var barh = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"barh\":\"([^\"]*)\"");
-    if (!shown.Success && !dirs.Success && !search.Success && !bar.Success && !barh.Success)
+    var sidebarw = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"sidebarw\":\"([^\"]*)\"");
+    if (!shown.Success && !dirs.Success && !search.Success && !bar.Success && !barh.Success && !sidebarw.Success)
       return;
 
     SidebarPanel.SetExpandedDirs(unpack(dirs.Success ? dirs.Groups[1].Value : ""));
@@ -52,6 +55,9 @@ internal static class StatePersistence
     if (barh.Success &&
         float.TryParse(barh.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float barHeight))
       OutputBar.SetHeight(barHeight);
+    if (sidebarw.Success &&
+        float.TryParse(sidebarw.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float sidebarWidth))
+      SidebarPanel.SetWidth(sidebarWidth);
 
     var states = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
     var parts = unpack(shown.Success ? shown.Groups[1].Value : "");
@@ -75,6 +81,7 @@ internal static class StatePersistence
       search = SidebarSearch.SearchVisible ? "1" : "0",
       bar = OutputBar.Expanded ? "1" : "0",
       barh = Mathf.RoundToInt(OutputBar.Height).ToString(CultureInfo.InvariantCulture),
+      sidebarw = Mathf.RoundToInt(SidebarPanel.Width).ToString(CultureInfo.InvariantCulture),
     };
     var section = "\"" + _sectionKey + "\":" + JsonUtility.ToJson(data);
     if (json.Contains("\"" + _sectionKey + "\":"))

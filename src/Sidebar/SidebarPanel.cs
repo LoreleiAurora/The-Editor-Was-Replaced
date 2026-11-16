@@ -8,6 +8,7 @@ using TheEditorWasReplaced.Options;
 using TheEditorWasReplaced.Shared;
 using TheEditorWasReplaced.Windows;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace TheEditorWasReplaced.Sidebar;
@@ -16,7 +17,14 @@ internal static class SidebarPanel
 {
   private const string _panelName = "TEWR_Sidebar";
 
-  internal const float Width = 400f;
+  internal const float DefaultWidth = 400f;
+
+  // the six top buttons already pack the row at the default width
+  internal const float MinWidth = 400f;
+
+  internal const float MaxWidth = 1200f;
+
+  private const float _handleThickness = 12f;
 
   internal const float HudInset = 105f;
 
@@ -60,7 +68,14 @@ internal static class SidebarPanel
 
   private static int _signatureLength = -1;
 
+  private static Vector2 _resizeStartPointer;
+
+  private static float _resizeStartWidth;
+
   internal static RectTransform Panel => _panel;
+
+  // current panel width in canvas design units; the default is also the minimum
+  internal static float Width { get; private set; } = DefaultWidth;
 
   // Unity objects fake-null when destroyed, hence the double check
   internal static bool IsPointerOver =>
@@ -88,12 +103,46 @@ internal static class SidebarPanel
     _signatureLength = -1;
   }
 
+  internal static void SetWidth(float width)
+  {
+    if (_panel != null && _panel)
+    {
+      Width = Mathf.Clamp(width, MinWidth, effectiveMaxWidth());
+      applyUiScale();
+      SidebarTopButtons.Reflow();
+      return;
+    }
+    // no panel yet (save load): remember what the save asked for; the
+    // clamp happens once the canvas is known
+    Width = float.IsNaN(width) || float.IsInfinity(width) ? DefaultWidth : width;
+  }
+
+  internal static void BeginResize(PointerEventData eventData)
+  {
+    if (_panel == null || !_panel)
+      return;
+    RectTransformUtility.ScreenPointToLocalPointInRectangle(
+      _panel, eventData.position, eventData.pressEventCamera, out _resizeStartPointer);
+    _resizeStartWidth = Width;
+  }
+
+  internal static void UpdateResize(PointerEventData eventData)
+  {
+    if (_panel == null || !_panel)
+      return;
+    if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+          _panel, eventData.position, eventData.pressEventCamera, out var pointer))
+      return;
+    SetWidth(_resizeStartWidth + (pointer.x - _resizeStartPointer.x));
+  }
+
   internal static void Tick()
   {
     syncWorkspace();
     if (_panel == null || !_panel)
       return;
     updatePauseVisibility();
+    syncWidthClamp();
     if (_content == null || !_content)
       return;
     if (signatureChanged())
@@ -123,8 +172,10 @@ internal static class SidebarPanel
     _trackRect = null;
     _rootCanvas = null;
     _signatureLength = -1;
+    _resizeStartPointer = Vector2.zero;
     SidebarSearch.Reset();
     SidebarRows.Reset();
+    SidebarTopButtons.Reset();
   }
 
   private static void syncWorkspace()
@@ -206,6 +257,7 @@ internal static class SidebarPanel
     SidebarTopButtons.Create("TEWR_Refresh", ModIcons.RotateSprite(28f), 0, refresh);
     SidebarTopButtons.Create("TEWR_SearchToggle", ModIcons.SearchSprite(28f), 5, SidebarSearch.ToggleSearch);
     SidebarSearch.SetSearchVisible(SidebarSearch.SearchVisible);
+    createHandle();
     _signatureLength = -1;
     Plugin.Logger.LogInfo($"Created {_panelName} ({Width:0} canvas units wide).");
     _rootCanvas = rootCanvas;
@@ -229,6 +281,7 @@ internal static class SidebarPanel
   {
     if (_panel == null || !_panel || _rootCanvas == null)
       return;
+    Width = Mathf.Clamp(Width, MinWidth, effectiveMaxWidth());
     float scale = Mathf.Max(0.5f, OptionHolder.GetFloat("UI size", 1f));
     _panel.anchorMin = new Vector2(0f, 0f);
     _panel.anchorMax = new Vector2(0f, 1f / scale);
@@ -236,6 +289,38 @@ internal static class SidebarPanel
     _panel.offsetMin = Vector2.zero;
     _panel.offsetMax = new Vector2(Width, 0f);
     _panel.localScale = new Vector3(scale, scale, 1f);
+  }
+
+  // never wider than half the canvas so the workspace keeps usable room
+  private static float effectiveMaxWidth()
+  {
+    if (_rootCanvas == null)
+      return MaxWidth;
+    float canvasWidth = ((RectTransform)_rootCanvas.transform).rect.width;
+    float scale = Mathf.Max(0.5f, OptionHolder.GetFloat("UI size", 1f));
+    return Mathf.Max(MinWidth, Mathf.Min(MaxWidth, canvasWidth / scale * 0.5f));
+  }
+
+  // window resizes and UI-size changes can shrink the allowed maximum
+  private static void syncWidthClamp()
+  {
+    if (Width <= effectiveMaxWidth())
+      return;
+    SetWidth(Width);
+  }
+
+  private static void createHandle()
+  {
+    var handle = new GameObject("TEWR_SidebarResizeHandle", typeof(RectTransform), typeof(Image))
+      .GetComponent<RectTransform>();
+    handle.SetParent(_panel, false);
+    handle.anchorMin = new Vector2(1f, 0f);
+    handle.anchorMax = new Vector2(1f, 1f);
+    handle.pivot = new Vector2(1f, 0.5f);
+    handle.offsetMin = new Vector2(-_handleThickness, 0f);
+    handle.offsetMax = new Vector2(0f, 0f);
+    TewrResizeHandle.Attach(handle.gameObject, BeginResize, UpdateResize, null);
+    TewrTextTooltip.Attach(handle.gameObject, "Drag to resize");
   }
 
   private static void updatePauseVisibility()

@@ -13,7 +13,8 @@ buttons](https://raw.githubusercontent.com/LoreleiAurora/The-Editor-Was-Replaced
 
 - **Sidebar file tree** - one row per code file, grouped into collapsible
   folders (the Folder Folder chevron row opens and closes them). Open
-  files have brighter rows, closed ones are dimmed.
+  files have brighter rows, closed ones are dimmed. Drag the sidebar's
+  right edge to widen it; the width is remembered per save.
 - **Per-row buttons** - run/stop (works while the window is closed; while
   code runs the button becomes the red stop button, stoppable between
   steps) and an optional delete button that removes the file from the
