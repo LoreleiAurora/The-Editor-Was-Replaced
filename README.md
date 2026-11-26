@@ -30,6 +30,11 @@ buttons](https://raw.githubusercontent.com/LoreleiAurora/The-Editor-Was-Replaced
   text, wheel scrolling, a drag-to-resize top edge, and a Ctrl+J toggle
   keybind. The game's warning icon expands it; size and state are
   remembered per save.
+- **Configurable scrollback** - an "output scrollback" setting (10 to
+  5000 lines, default 100) decides how much output the console keeps;
+  lowering it trims the existing buffer too. While output floods in,
+  the console rebuilds its text at most 10 times a second so large
+  buffers stay smooth.
 - **Subdirectories & dotted imports** - `utils/helpers.py` is importable
   as `import utils.helpers`; files live in real subdirectories on disk
   and round-trip through the game's save.
@@ -43,8 +48,9 @@ buttons](https://raw.githubusercontent.com/LoreleiAurora/The-Editor-Was-Replaced
   in 2-space mode the editor also handles multi-line indent/unindent and
   converts typed tabs.
 - **Settings** - hide default file windows (on by default), focus sidebar
-  search keybind, sidebar indent, show file paths (off), show delete
-  buttons (off), code indent - persisted in the game's own `options.txt`.
+  search keybind, toggle output bar keybind, output scrollback, sidebar
+  indent, show file paths (off), show delete buttons (off), code indent -
+  persisted in the game's own `options.txt`.
 - **Per-save memory** - every save remembers expanded folders, hidden
   windows and search visibility, and restores them on load.
 - **Docs page** - an in-game documentation page (i button → General Info)
@@ -78,8 +84,8 @@ src/
               WatcherPatches (thin adapters), ExternalFileChanges (runtime service)
   Sidebar/    SidebarPanel + tree/rows/search/top-buttons,
               ScrollPatches, GameInputPatches, StatePersistence
-  Output/     OutputBar (docked console), OutputPatches (output-page
-              redirect), OutputResizeHandle
+  Output/     OutputBar (docked console), OutputPatches (output-page redirect),
+              LoggerPatches (scrollback)
   Windows/    EditorWindows (registry), TrackedWindow, WindowTitleUi,
               WindowChrome, WindowCapturePatches
 

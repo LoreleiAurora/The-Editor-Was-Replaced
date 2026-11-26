@@ -8,6 +8,8 @@ internal static class ModOptions
 
   public const string ToggleOutputBar = "toggle output bar";
 
+  public const string OutputScrollback = "output scrollback";
+
   public const string SidebarIndent = "sidebar indent";
 
   public const string ShowFilePaths = "show file paths";

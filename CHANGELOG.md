@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- Configurable output scrollback: a new "output scrollback" slider in the
+  mod's settings category sets how many output lines the console keeps
+  (10-5000, default 100). Lowering it trims the existing buffer too.
+- Smoother output streaming: while output floods in, the expanded bar
+  rebuilds its text at most every 100ms instead of every frame, so large
+  scrollback settings stay lag-free.
+
 ## 1.1.0
 
 - Output console bar: the game's output docs page is replaced by a

@@ -1,9 +1,15 @@
+using UnityEngine;
+
 namespace TheEditorWasReplaced.Options;
 
 internal static class ModConfig
 {
   public static bool HideDefaultFileWindows =>
     OptionHolder.GetString(ModOptions.HideDefaultFileWindows, "enabled") == "enabled";
+
+  public static int OutputScrollbackLimit =>
+    Mathf.RoundToInt(Mathf.Clamp(OptionHolder.GetFloat(ModOptions.OutputScrollback, 100f),
+      10f, 5000f));
 
   public static float SidebarIndentWidth =>
     OptionHolder.GetString(ModOptions.SidebarIndent, "2 spaces") switch

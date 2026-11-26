@@ -55,7 +55,8 @@ like a browser console.
 
 <sprite name="tewr-terminal"> **Output** - The strip at the bottom is always there. Click it - or the
 game's warning icon - to expand the console. While collapsed, a red dot
-on the strip marks new output.
+on the strip marks new output. The docs links that used to open the
+game's output page expand the console too.
 <sprite name="tewr-trash"> **Clear** - Empties the output log.
 <sprite name="tewr-caret-up"> **Expand** - Grows the console out of the strip; once expanded the
 same button folds it back down.
@@ -96,6 +97,9 @@ box; Ctrl+K by default.
 
 **Toggle output bar** - The keybind that expands or collapses the output
 console; Ctrl+J by default.
+
+**Output scrollback** - How many output lines the console keeps before
+dropping the oldest: 10 to 5000, 100 by default.
 
 **Sidebar indent** - How far the tree indents per folder: 2 spaces, 4
 spaces, or tab.

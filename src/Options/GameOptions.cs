@@ -22,6 +22,7 @@ internal static class GameOptions
       Plugin.Logger.LogWarning("Option templates not found; settings menu integration inactive.");
       return;
     }
+    var sliderTemplate = all.Select(o => o.optionUI).OfType<SliderOptionUI>().FirstOrDefault();
 
     var hide = UnityEngine.ScriptableObject.CreateInstance<CycleOptionSO>();
     hide.optionUI = cycleTemplate.optionUI;
@@ -54,6 +55,28 @@ internal static class GameOptions
     toggleOutput.category = Category;
     toggleOutput.importance = 2.5f;
     _options.Add(toggleOutput);
+
+    // stepSize must be 1: the slider UI builds its number format from
+    // log10(1/step), so a coarser step would produce an invalid format
+    if (sliderTemplate != null)
+    {
+      var scrollback = UnityEngine.ScriptableObject.CreateInstance<SliderOptionSO>();
+      scrollback.optionUI = sliderTemplate;
+      scrollback.name = ModOptions.OutputScrollback;
+      scrollback.optionName = ModOptions.OutputScrollback;
+      scrollback.tooltip = "How many output lines the console keeps before dropping the oldest.";
+      scrollback.defaultValue = "100";
+      scrollback.category = Category;
+      scrollback.importance = 2.4f;
+      scrollback.min = 10f;
+      scrollback.max = 5000f;
+      scrollback.stepSize = 1f;
+      _options.Add(scrollback);
+    }
+    else
+    {
+      Plugin.Logger.LogWarning("Slider option template not found; output scrollback stays at the game's default.");
+    }
 
     var indent = UnityEngine.ScriptableObject.CreateInstance<CycleOptionSO>();
     indent.optionUI = cycleTemplate.optionUI;
@@ -106,6 +129,8 @@ internal static class GameOptions
   {
     if (optionName == ModOptions.CodeIndent)
       syncTabsToSpaces();
+    if (optionName == ModOptions.OutputScrollback)
+      Output.LoggerPatches.TrimCurrent();
   }
 
   private static void syncTabsToSpaces()

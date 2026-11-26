@@ -40,6 +40,13 @@ internal static class OutputBar
 
   private const float _textFontSize = 24f;
 
+  // while output is streaming in, rebuild the text at most every 100ms:
+  // GetOutputString joins the whole buffer, which is cheap at the default
+  // scrollback but noticeable at 5000 entries x 1000 chars per rebuild
+  private const float _refreshInterval = 0.1f;
+
+  private const float _streamWindow = 0.25f;
+
   private static readonly Color _panelColor = new(0.09f, 0.10f, 0.12f, 0.95f);
 
   private static readonly Color _stripColor = new(0.15f, 0.17f, 0.20f);
@@ -90,6 +97,12 @@ internal static class OutputBar
 
   private static bool _optionSubscribed;
 
+  private static bool _wasDirty;
+
+  private static float _lastRefreshAt = -1f;
+
+  private static float _lastOutputChange = -100f;
+
   private static float _height = DefaultHeight;
 
   private static float _maxHeight = DefaultHeight;
@@ -127,9 +140,20 @@ internal static class OutputBar
     updatePauseVisibility();
     updateLogger();
     syncLayout();
-    if (_dirty)
+    float now = Time.realtimeSinceStartup;
+    // "dirty" becoming true marks an output change; frame-granularity so it
+    // stays on the main thread (the logger event can fire on sim threads)
+    if (_dirty && !_wasDirty)
+      _lastOutputChange = now;
+    _wasDirty = _dirty;
+    if (_dirty && (!_isStreaming(now) || now - _lastRefreshAt >= _refreshInterval))
       refreshText();
     refreshUnread();
+  }
+
+  private static bool _isStreaming(float now)
+  {
+    return now - _lastOutputChange < _streamWindow;
   }
 
   internal static void Show()
@@ -146,7 +170,11 @@ internal static class OutputBar
   {
     _expanded = expanded;
     if (expanded)
+    {
       _unread = false;
+      // opening the bar shows the freshest buffer immediately, even mid-stream
+      _lastRefreshAt = -1f;
+    }
     if (_bar != null && _bar)
       applyBarSize();
   }
@@ -481,6 +509,7 @@ internal static class OutputBar
       return;
     }
     bool atBottom = _bodyScroll.verticalNormalizedPosition <= 0.02f;
+    _lastRefreshAt = Time.realtimeSinceStartup;
     _field.text = value;
     Canvas.ForceUpdateCanvases();
     _content.sizeDelta = new Vector2(0f, _text.preferredHeight + 2f * _textInsetY);
@@ -498,6 +527,9 @@ internal static class OutputBar
   {
     var logger = MainSim.Inst != null ? MainSim.Inst.Logger : null;
     logger?.Clear();
+    // an emptied buffer is cheap to render: skip the stream throttle
+    _lastRefreshAt = -1f;
+    _lastOutputChange = -100f;
   }
 
   private static void placeStripButton(RectTransform rect, int index)
