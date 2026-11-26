@@ -40,6 +40,12 @@ internal static class OutputBar
 
   private const float _textFontSize = 24f;
 
+  private const float _checkSize = 18f;
+
+  private const float _preserveFontSize = 16f;
+
+  private const float _preserveRowWidth = 180f;
+
   // while output is streaming in, rebuild the text at most every 100ms:
   // GetOutputString joins the whole buffer, which is cheap at the default
   // scrollback but noticeable at 5000 entries x 1000 chars per rebuild
@@ -81,6 +87,12 @@ internal static class OutputBar
 
   private static TewrTextTooltip _expandTooltip;
 
+  private static Image _preserveBox;
+
+  private static RectTransform _preserveCheck;
+
+  private static TMP_Text _preserveLabel;
+
   private static Canvas _rootCanvas;
 
   private static Logger _logger;
@@ -92,6 +104,8 @@ internal static class OutputBar
   private static bool _dirty = true;
 
   private static bool _unread;
+
+  private static bool _preserve;
 
   private static bool _ensureFailed;
 
@@ -122,6 +136,16 @@ internal static class OutputBar
   private static Sprite _dotSprite;
 
   internal static bool Expanded => _expanded;
+
+  // Chrome-devtools "preserve log": skips the automatic clear when a new
+  // script starts; persisted per save in the sidebar's _tewr state section
+  internal static bool Preserve => _preserve;
+
+  internal static void SetPreserve(bool preserve)
+  {
+    _preserve = preserve;
+    updatePreserveVisual();
+  }
 
   internal static float Height => _height;
 
@@ -288,9 +312,12 @@ internal static class OutputBar
     _unreadDot = createUnreadDot(_strip);
     var label = UiFactory.CreateTmpText(_strip, "Label", _textFontSize, _textColor, TextAlignmentOptions.MidlineLeft);
     label.rectTransform.offsetMin = new Vector2(48f, 0f);
-    label.rectTransform.offsetMax = new Vector2(-2f * _buttonSize - 2f * _buttonGap - 16f, 0f);
+    label.rectTransform.offsetMax = new Vector2(
+      -(2f * _buttonSize + 2f * _buttonGap + _buttonGap + _preserveRowWidth + 16f), 0f);
     label.text = "Output";
     label.raycastTarget = false;
+
+    createPreserveRow();
 
     var clearRect = UiFactory.CreateIconButton("TEWR_OutputClear", _strip, _buttonBackground,
       ModIcons.TrashSprite(28f), new Vector2(7f, 7f), out var clearButton);
@@ -305,6 +332,91 @@ internal static class OutputBar
     _expandIcon = expandRect.Find("Icon").GetComponent<Image>();
     _expandIcon.sprite = ModIcons.CaretUpSprite(28f);
     _expandTooltip = TewrTextTooltip.Attach(expandRect.gameObject, "Expand the output console");
+  }
+
+  // Chrome-devtools-style "Preserve output" row: a checkbox and label, all
+  // clickable, sitting left of the clear/expand buttons
+  private static void createPreserveRow()
+  {
+    var row = new GameObject("TEWR_OutputPreserve", typeof(RectTransform), typeof(Image), typeof(Button))
+      .GetComponent<RectTransform>();
+    row.transform.SetParent(_strip, false);
+    row.anchorMin = new Vector2(1f, 0.5f);
+    row.anchorMax = new Vector2(1f, 0.5f);
+    row.pivot = new Vector2(1f, 0.5f);
+    row.sizeDelta = new Vector2(_preserveRowWidth, StripHeight);
+    row.anchoredPosition = new Vector2(-(2f * _buttonSize + 2f * _buttonGap + _buttonGap), 0f);
+    var rowImage = row.GetComponent<Image>();
+    rowImage.color = Color.clear; // hit area only
+    var rowButton = row.GetComponent<Button>();
+    rowButton.targetGraphic = rowImage;
+    rowButton.onClick.AddListener(togglePreserve);
+    TewrTextTooltip.Attach(row.gameObject, "Keep the output when a new script runs");
+
+    _preserveBox = new GameObject("Box", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+    _preserveBox.transform.SetParent(row, false);
+    _preserveBox.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+    _preserveBox.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+    _preserveBox.rectTransform.pivot = new Vector2(0f, 0.5f);
+    _preserveBox.rectTransform.sizeDelta = new Vector2(_checkSize, _checkSize);
+    _preserveBox.rectTransform.anchoredPosition = new Vector2(10f, 0f);
+    _preserveBox.color = _buttonBackground;
+    _preserveBox.raycastTarget = false;
+
+    _preserveCheck = createCheck(_preserveBox.rectTransform);
+
+    var label = UiFactory.CreateTmpText(row, "Label", _preserveFontSize, _iconColor, TextAlignmentOptions.MidlineLeft);
+    label.text = "Preserve output";
+    label.rectTransform.anchorMin = Vector2.zero;
+    label.rectTransform.anchorMax = Vector2.one;
+    label.rectTransform.offsetMin = new Vector2(10f + _checkSize + 6f, 0f);
+    label.rectTransform.offsetMax = new Vector2(-2f, 0f);
+    _preserveLabel = label;
+
+    updatePreserveVisual();
+  }
+
+  // a check mark drawn from two rotated bars: no texture needed and it
+  // stays crisp at the strip's UI scale
+  private static RectTransform createCheck(RectTransform box)
+  {
+    var check = new GameObject("Check", typeof(RectTransform)).GetComponent<RectTransform>();
+    check.transform.SetParent(box, false);
+    check.anchorMin = Vector2.zero;
+    check.anchorMax = Vector2.one;
+    check.offsetMin = Vector2.zero;
+    check.offsetMax = Vector2.zero;
+    createBar(check, new Vector2(6.5f, 3f), new Vector2(-4f, -2.5f), -51.3f);
+    createBar(check, new Vector2(14.5f, 3f), new Vector2(2.5f, 0.5f), 50.7f);
+    return check;
+  }
+
+  private static void createBar(RectTransform check, Vector2 size, Vector2 position, float angle)
+  {
+    var bar = new GameObject("Bar", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+    bar.transform.SetParent(check, false);
+    bar.sizeDelta = size;
+    bar.anchoredPosition = position;
+    bar.localRotation = Quaternion.Euler(0f, 0f, angle);
+    bar.GetComponent<Image>().color = _textColor;
+    bar.GetComponent<Image>().raycastTarget = false;
+  }
+
+  private static void togglePreserve()
+  {
+    SetPreserve(!_preserve);
+    Plugin.Logger.LogInfo($"Preserve output {(_preserve ? "enabled" : "disabled")}.");
+  }
+
+  private static void updatePreserveVisual()
+  {
+    if (_preserveBox == null || !_preserveBox)
+      return;
+    bool preserve = _preserve;
+    if (_preserveCheck != null && _preserveCheck)
+      _preserveCheck.gameObject.SetActive(preserve);
+    if (_preserveLabel != null && _preserveLabel)
+      _preserveLabel.color = preserve ? _textColor : _iconColor;
   }
 
   private static void createBody()
@@ -592,6 +704,9 @@ internal static class OutputBar
     _text = null;
     _stripTooltip = null;
     _expandTooltip = null;
+    _preserveBox = null;
+    _preserveCheck = null;
+    _preserveLabel = null;
     _rootCanvas = null;
     _layoutCanvasWidth = -1f;
     _layoutCanvasHeight = -1f;

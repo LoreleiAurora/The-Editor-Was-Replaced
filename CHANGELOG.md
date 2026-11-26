@@ -5,6 +5,10 @@
 - Configurable output scrollback: a new "output scrollback" slider in the
   mod's settings category sets how many output lines the console keeps
   (10-5000, default 100). Lowering it trims the existing buffer too.
+- Preserve output checkbox: next to the clear button, a Chrome-devtools
+  style "Preserve output" checkbox keeps the output (and output.txt)
+  when a new script starts; the clear button still clears manually. The
+  choice is remembered per save.
 - Smoother output streaming: while output floods in, the expanded bar
   rebuilds its text at most every 100ms instead of every frame, so large
   scrollback settings stay lag-free.

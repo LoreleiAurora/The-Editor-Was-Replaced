@@ -29,6 +29,8 @@ internal static class StatePersistence
     public string barh;
 
     public string sidebarw;
+
+    public string preserve;
   }
 
   public static void ApplyLoadedState()
@@ -46,7 +48,9 @@ internal static class StatePersistence
     var bar = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"bar\":\"([^\"]*)\"");
     var barh = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"barh\":\"([^\"]*)\"");
     var sidebarw = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"sidebarw\":\"([^\"]*)\"");
-    if (!shown.Success && !dirs.Success && !search.Success && !bar.Success && !barh.Success && !sidebarw.Success)
+    var preserve = Regex.Match(json, "\"" + _sectionKey + "\":\\{[^}]*\"preserve\":\"([^\"]*)\"");
+    if (!shown.Success && !dirs.Success && !search.Success && !bar.Success && !barh.Success &&
+        !sidebarw.Success && !preserve.Success)
       return;
 
     SidebarPanel.SetExpandedDirs(unpack(dirs.Success ? dirs.Groups[1].Value : ""));
@@ -58,6 +62,8 @@ internal static class StatePersistence
     if (sidebarw.Success &&
         float.TryParse(sidebarw.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float sidebarWidth))
       SidebarPanel.SetWidth(sidebarWidth);
+    // missing key (older saves): off, the checkbox default
+    OutputBar.SetPreserve(preserve.Success && preserve.Groups[1].Value == "1");
 
     var states = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
     var parts = unpack(shown.Success ? shown.Groups[1].Value : "");
@@ -82,6 +88,7 @@ internal static class StatePersistence
       bar = OutputBar.Expanded ? "1" : "0",
       barh = Mathf.RoundToInt(OutputBar.Height).ToString(CultureInfo.InvariantCulture),
       sidebarw = Mathf.RoundToInt(SidebarPanel.Width).ToString(CultureInfo.InvariantCulture),
+      preserve = OutputBar.Preserve ? "1" : "0",
     };
     var section = "\"" + _sectionKey + "\":" + JsonUtility.ToJson(data);
     if (json.Contains("\"" + _sectionKey + "\":"))

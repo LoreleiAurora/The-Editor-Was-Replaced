@@ -61,6 +61,12 @@ game's output page expand the console too.
 <sprite name="tewr-caret-up"> **Expand** - Grows the console out of the strip; once expanded the
 same button folds it back down.
 
+The strip also has a console helper:
+
+**Preserve output** - Normally the console empties when a script starts.
+With the checkbox ticked, the log keeps growing across runs, like
+Chrome's "preserve log". The choice is remembered per save.
+
 Drag the bar's top edge to resize it, and scroll inside it with the mouse
 wheel. The console remembers its size and expanded state per save. Press
 the toggle-output keybind (Ctrl+J by default) to show or hide it.

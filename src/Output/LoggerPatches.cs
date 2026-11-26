@@ -7,9 +7,10 @@ using TheEditorWasReplaced.Options;
 
 namespace TheEditorWasReplaced.Output;
 
-// The game's Logger hardcodes its scrollback: an in-memory buffer of 100
-// entries that never shrinks. WriteLogPostfix enforces the configured
-// limit instead.
+// The game's Logger hardcodes its scrollback (buffer of 100 entries) and
+// clears itself every time a script starts. WriteLogPostfix enforces the
+// configured limit instead, ClearPrefix optionally skips the automatic
+// clear so the console behaves like Chrome's "preserve log" checkbox.
 internal static class LoggerPatches
 {
   private static FieldInfo _outputField;
@@ -17,6 +18,12 @@ internal static class LoggerPatches
   private static FieldInfo _outputLockField;
 
   private static bool _warnedFields;
+
+  // set by the StartMainExecution prefixes, consumed by ClearPrefix: the
+  // clear inside a script start is automatic, a button press is not. The
+  // postfixes reset the flag in case the method returned early without
+  // reaching its Logger.Clear() call.
+  private static bool _skipNextClear;
 
   public static void WriteLogPostfix(Logger __instance)
   {
@@ -32,6 +39,24 @@ internal static class LoggerPatches
     }
     lock (outputLock)
       trim(output);
+  }
+
+  public static bool ClearPrefix()
+  {
+    if (!_skipNextClear)
+      return true;
+    _skipNextClear = false;
+    return !OutputBar.Preserve;
+  }
+
+  public static void StartExecutionPrefix()
+  {
+    _skipNextClear = true;
+  }
+
+  public static void StartExecutionPostfix()
+  {
+    _skipNextClear = false;
   }
 
   // the options menu can lower the limit below the current buffer size;

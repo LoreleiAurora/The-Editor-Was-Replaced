@@ -58,6 +58,13 @@ internal static class Patcher
     patch(harmony, GameApi.GetAllOptions, nameof(OptionsPatches.GetAllOptionsPostfix), typeof(OptionsPatches));
     patch(harmony, GameApi.LoadOptions, nameof(OptionsPatches.LoadOptionsPostfix), typeof(OptionsPatches));
     patch(harmony, GameApi.LoggerWriteLog, nameof(LoggerPatches.WriteLogPostfix), typeof(LoggerPatches));
+    patch(harmony, GameApi.LoggerClear, nameof(LoggerPatches.ClearPrefix), typeof(LoggerPatches), prefix: true);
+    patch(harmony, GameApi.MainSimStartExecution, nameof(LoggerPatches.StartExecutionPrefix),
+      typeof(LoggerPatches), prefix: true);
+    patch(harmony, GameApi.MainSimStartExecution, nameof(LoggerPatches.StartExecutionPostfix), typeof(LoggerPatches));
+    patch(harmony, GameApi.UiSimStartExecution, nameof(LoggerPatches.StartExecutionPrefix),
+      typeof(LoggerPatches), prefix: true);
+    patch(harmony, GameApi.UiSimStartExecution, nameof(LoggerPatches.StartExecutionPostfix), typeof(LoggerPatches));
     patch(harmony, GameApi.WriteSaveGame, nameof(StatePersistence.WriteSaveGamePrefix), typeof(StatePersistence), prefix: true);
     patch(harmony, GameApi.SaverLoad, nameof(CodeFilesPatches.LoadPostfix), typeof(CodeFilesPatches));
     patch(harmony, GameApi.WriteCodeFiles, nameof(CodeFilesPatches.WriteCodeFilesPostfix), typeof(CodeFilesPatches));
