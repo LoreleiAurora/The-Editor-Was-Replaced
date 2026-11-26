@@ -31,6 +31,8 @@ internal static class ModIcons
 
   private static Sprite _terminal;
 
+  private static Sprite _externalLink;
+
   private static readonly Dictionary<string, Sprite> _tinted = new();
 
   // color baked into a texture copy: Image.color tints proved unreliable
@@ -151,6 +153,12 @@ internal static class ModIcons
   public static Sprite TerminalSprite(float designSize)
   {
     return _terminal ??= createSprite(EmbeddedResources.ReadBytes(_resourcePrefix + "terminal.png"), designSize);
+  }
+
+  public static Sprite ExternalLinkSprite(float designSize)
+  {
+    return _externalLink ??= createSprite(
+      EmbeddedResources.ReadBytes(_resourcePrefix + "external-link.png"), designSize);
   }
 
   private static Sprite createSprite(byte[] png, float designSize)

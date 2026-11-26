@@ -61,7 +61,12 @@ game's output page expand the console too.
 <sprite name="tewr-caret-up"> **Expand** - Grows the console out of the strip; once expanded the
 same button folds it back down.
 
-The strip also has a console helper:
+The strip also has two console helpers:
+
+**Open output.txt** - Opens the console's log file, output.txt, in your
+system text editor. It lives next to the save folder and also holds
+every line since the last time the log was cleared - even lines that
+have already scrolled out of the console.
 
 **Preserve output** - Normally the console empties when a script starts.
 With the checkbox ticked, the log keeps growing across runs, like

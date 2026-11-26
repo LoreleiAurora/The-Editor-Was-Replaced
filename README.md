@@ -26,14 +26,16 @@ buttons](https://raw.githubusercontent.com/LoreleiAurora/The-Editor-Was-Replaced
   pause menu.
 - **Output console bar** - the game's output page becomes a Chrome-style
   console docked at the bottom edge beside the sidebar: an always-there
-  strip with an unread dot, expand/clear buttons, read-only selectable
-  text, wheel scrolling, a drag-to-resize top edge, and a Ctrl+J toggle
-  keybind. The game's warning icon expands it; size and state are
-  remembered per save.
+  strip with an unread dot, expand/clear/open-file buttons, read-only
+  selectable text, wheel scrolling, a drag-to-resize top edge, and a
+  Ctrl+J toggle keybind. The game's warning icon expands it; size and
+  state are remembered per save.
 - **Preserve output** - a checkbox on the console strip keeps the output
   (and its `output.txt`) when a new script starts, like Chrome's
   "preserve log"; the clear button still clears manually. Remembered
   per save.
+- **Open output.txt** - a button on the strip opens the console's log
+  file in your system text editor.
 - **Configurable scrollback** - an "output scrollback" setting (10 to
   5000 lines, default 100) decides how much output the console keeps;
   lowering it trims the existing buffer too. While output floods in,

@@ -9,6 +9,8 @@
   style "Preserve output" checkbox keeps the output (and output.txt)
   when a new script starts; the clear button still clears manually. The
   choice is remembered per save.
+- Open output.txt: a new button on the console strip opens the log file
+  in the system text editor.
 - Smoother output streaming: while output floods in, the expanded bar
   rebuilds its text at most every 100ms instead of every frame, so large
   scrollback settings stay lag-free.

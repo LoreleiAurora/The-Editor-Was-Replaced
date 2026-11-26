@@ -1,3 +1,4 @@
+using System.IO;
 using TheEditorWasReplaced.Core;
 using TheEditorWasReplaced.Shared;
 using TheEditorWasReplaced.Sidebar;
@@ -24,7 +25,9 @@ internal static class OutputBar
 
   internal const float MinHeight = 140f;
 
-  private const float _minBarWidth = 240f;
+  // wide enough for the label plus the right-side group: three buttons,
+  // the preserve-output row, and the terminal icon
+  private const float _minBarWidth = 500f;
 
   private const float _buttonSize = 44f;
 
@@ -313,7 +316,7 @@ internal static class OutputBar
     var label = UiFactory.CreateTmpText(_strip, "Label", _textFontSize, _textColor, TextAlignmentOptions.MidlineLeft);
     label.rectTransform.offsetMin = new Vector2(48f, 0f);
     label.rectTransform.offsetMax = new Vector2(
-      -(2f * _buttonSize + 2f * _buttonGap + _buttonGap + _preserveRowWidth + 16f), 0f);
+      -(3f * _buttonSize + 3f * _buttonGap + _preserveRowWidth + 16f), 0f);
     label.text = "Output";
     label.raycastTarget = false;
 
@@ -324,6 +327,12 @@ internal static class OutputBar
     placeStripButton(clearRect, 0);
     clearButton.onClick.AddListener(clearOutput);
     TewrTextTooltip.Attach(clearRect.gameObject, "Clear the output");
+
+    var openRect = UiFactory.CreateIconButton("TEWR_OutputOpenFile", _strip, _buttonBackground,
+      ModIcons.ExternalLinkSprite(28f), new Vector2(7f, 7f), out var openButton);
+    placeStripButton(openRect, 2);
+    openButton.onClick.AddListener(openOutputFile);
+    TewrTextTooltip.Attach(openRect.gameObject, "Open output.txt in your text editor");
 
     var expandRect = UiFactory.CreateIconButton("TEWR_OutputExpand", _strip, _buttonBackground,
       null, new Vector2(7f, 7f), out var expandButton);
@@ -345,7 +354,7 @@ internal static class OutputBar
     row.anchorMax = new Vector2(1f, 0.5f);
     row.pivot = new Vector2(1f, 0.5f);
     row.sizeDelta = new Vector2(_preserveRowWidth, StripHeight);
-    row.anchoredPosition = new Vector2(-(2f * _buttonSize + 2f * _buttonGap + _buttonGap), 0f);
+    row.anchoredPosition = new Vector2(-(3f * _buttonSize + 3f * _buttonGap), 0f);
     var rowImage = row.GetComponent<Image>();
     rowImage.color = Color.clear; // hit area only
     var rowButton = row.GetComponent<Button>();
@@ -633,6 +642,18 @@ internal static class OutputBar
   {
     if (_unreadDot != null && _unreadDot)
       _unreadDot.gameObject.SetActive(_unread && !_expanded);
+  }
+
+  private static void openOutputFile()
+  {
+    string path = Path.Combine(Helper.persistentDataPath, "output.txt");
+    if (!File.Exists(path))
+    {
+      // the logger only creates the file on the first log or script run;
+      // an empty file is what the console is showing right now anyway
+      File.WriteAllText(path, string.Empty);
+    }
+    Application.OpenURL(path);
   }
 
   private static void clearOutput()
