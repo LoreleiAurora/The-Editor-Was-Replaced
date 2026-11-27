@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TheEditorWasReplaced.Core;
+using TheEditorWasReplaced.Output;
 
 namespace TheEditorWasReplaced.Options;
 
@@ -23,6 +24,7 @@ internal static class GameOptions
       return;
     }
     var sliderTemplate = all.Select(o => o.optionUI).OfType<SliderOptionUI>().FirstOrDefault();
+    var dropdownTemplate = all.Select(o => o.optionUI).OfType<DropdownOptionUI>().FirstOrDefault();
 
     var hide = UnityEngine.ScriptableObject.CreateInstance<CycleOptionSO>();
     hide.optionUI = cycleTemplate.optionUI;
@@ -76,6 +78,34 @@ internal static class GameOptions
     else
     {
       Plugin.Logger.LogWarning("Slider option template not found; output scrollback stays at the game's default.");
+    }
+
+    // recommended fonts first (bundled so they render identically on every
+    // OS), then a labeled separator, then every monospaced font installed
+    // on this system, discovered by parsing its font files
+    if (dropdownTemplate != null)
+    {
+      var recommended = new List<string>
+      {
+        "FiraCode", "JetBrains Mono", "Cascadia Mono", "IBM Plex Mono", "Noto Mono",
+      };
+      var consoleFonts = new List<string>(recommended) { ModOptions.ConsoleFontSeparator };
+      consoleFonts.AddRange(SystemFonts.MonospacedNames(recommended));
+      var consoleFont = UnityEngine.ScriptableObject.CreateInstance<DropdownOptionSO>();
+      consoleFont.optionUI = dropdownTemplate;
+      consoleFont.name = ModOptions.ConsoleFont;
+      consoleFont.optionName = ModOptions.ConsoleFont;
+      consoleFont.tooltip = "The monospaced font the output console renders in. " +
+                            "System fonts are discovered from the files installed on this machine.";
+      consoleFont.defaultValue = "FiraCode";
+      consoleFont.category = Category;
+      consoleFont.importance = 2.3f;
+      consoleFont.options = consoleFonts;
+      _options.Add(consoleFont);
+    }
+    else
+    {
+      Plugin.Logger.LogWarning("Dropdown option template not found; the console font setting is unavailable.");
     }
 
     var indent = UnityEngine.ScriptableObject.CreateInstance<CycleOptionSO>();

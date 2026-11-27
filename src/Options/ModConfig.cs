@@ -11,6 +11,9 @@ internal static class ModConfig
     Mathf.RoundToInt(Mathf.Clamp(OptionHolder.GetFloat(ModOptions.OutputScrollback, 100f),
       10f, 5000f));
 
+  public static string ConsoleFontName =>
+    OptionHolder.GetString(ModOptions.ConsoleFont, "FiraCode");
+
   public static float SidebarIndentWidth =>
     OptionHolder.GetString(ModOptions.SidebarIndent, "2 spaces") switch
     {

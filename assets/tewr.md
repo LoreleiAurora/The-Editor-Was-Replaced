@@ -112,6 +112,13 @@ console; Ctrl+J by default.
 **Output scrollback** - How many output lines the console keeps before
 dropping the oldest: 10 to 5000, 100 by default.
 
+**Console font** - The monospaced face the output console renders in.
+Recommended fonts come bundled and render identically on every system:
+FiraCode (default), JetBrains Mono, Cascadia Mono, IBM Plex Mono, and
+Noto Mono. Below the separator, every monospaced font installed on
+this machine is offered too - the mod reads font files directly, so a
+missing system font simply falls back to FiraCode.
+
 **Sidebar indent** - How far the tree indents per folder: 2 spaces, 4
 spaces, or tab.
 

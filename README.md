@@ -53,10 +53,15 @@ buttons](https://raw.githubusercontent.com/LoreleiAurora/The-Editor-Was-Replaced
 - **Code indenting** - a "code indent" option (2 spaces / 4 spaces / tab);
   in 2-space mode the editor also handles multi-line indent/unindent and
   converts typed tabs.
+- **Monospaced fonts** - a "console font" dropdown picks the face the
+  output console renders in. Recommended faces (FiraCode, JetBrains Mono,
+  Cascadia Mono, IBM Plex Mono, Noto Mono) ship with the mod; below a
+  separator, the dropdown lists every monospaced font installed on the
+  machine. Missing fonts fall back to FiraCode.
 - **Settings** - hide default file windows (on by default), focus sidebar
-  search keybind, toggle output bar keybind, output scrollback, sidebar
-  indent, show file paths (off), show delete buttons (off), code indent -
-  persisted in the game's own `options.txt`.
+  search keybind, toggle output bar keybind, output scrollback, console
+  font, sidebar indent, show file paths (off), show delete buttons (off),
+  code indent - persisted in the game's own `options.txt`.
 - **Per-save memory** - every save remembers expanded folders, hidden
   windows and search visibility, and restores them on load.
 - **Docs page** - an in-game documentation page (i button → General Info)
@@ -91,7 +96,7 @@ src/
   Sidebar/    SidebarPanel + tree/rows/search/top-buttons,
               ScrollPatches, GameInputPatches, StatePersistence
   Output/     OutputBar (docked console), OutputPatches (output-page redirect),
-              LoggerPatches (scrollback + preserve)
+              LoggerPatches (scrollback + preserve), SystemFonts (system font discovery)
   Windows/    EditorWindows (registry), TrackedWindow, WindowTitleUi,
               WindowChrome, WindowCapturePatches
 
@@ -107,4 +112,8 @@ The sidebar and docs icons are from [Font Awesome Free]
 (https://fontawesome.com), licensed [CC BY 4.0]
 (https://creativecommons.org/licenses/by/4.0/). The docs atlas also draws
 two glyphs (the sidebar's run and stop markers) procedurally.
+
+Bundled monospaced fonts, all licensed [SIL OFL 1.1]
+(https://openfontlicense.org): JetBrains Mono by JetBrains, Cascadia Mono
+by Microsoft, and IBM Plex Mono by IBM.
 

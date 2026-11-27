@@ -11,6 +11,16 @@
   choice is remembered per save.
 - Open output.txt: a new button on the console strip opens the log file
   in the system text editor.
+- The console's text uses the code editor's monospaced font.
+- Console font setting: a dropdown of monospaced faces for the output
+  console. FiraCode (default), Noto Mono, and the bundled JetBrains
+  Mono, Cascadia Mono, and IBM Plex Mono render identically on every
+  system; below a separator, every monospaced font installed on the
+  machine is offered, discovered by reading the system's font files.
+  Missing fonts fall back to FiraCode.
+- Fixed the console collapsing consecutive spaces, which scattered
+  ASCII tables; whitespace runs now render as printed and long lines
+  still wrap.
 - Smoother output streaming: while output floods in, the expanded bar
   rebuilds its text at most every 100ms instead of every frame, so large
   scrollback settings stay lag-free.

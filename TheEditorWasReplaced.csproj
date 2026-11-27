@@ -23,6 +23,7 @@
     <!-- UI icons (see src/Windows/ModIcons.cs) -->
     <ItemGroup>
         <EmbeddedResource Include="assets/*.png;assets/tewr.md" />
+        <EmbeddedResource Include="assets/fonts/*.ttf" />
     </ItemGroup>
 
     <ItemGroup>

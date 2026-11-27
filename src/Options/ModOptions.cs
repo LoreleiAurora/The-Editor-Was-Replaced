@@ -10,6 +10,12 @@ internal static class ModOptions
 
   public const string OutputScrollback = "output scrollback";
 
+  public const string ConsoleFont = "console font";
+
+  // a labeled pseudo-entry in the dropdown: selecting it reverts to the
+  // previous font (see OutputBar.onOptionChanged)
+  public const string ConsoleFontSeparator = "--- System Fonts ---";
+
   public const string SidebarIndent = "sidebar indent";
 
   public const string ShowFilePaths = "show file paths";
