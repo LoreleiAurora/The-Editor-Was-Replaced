@@ -119,6 +119,10 @@ Noto Mono. Below the separator, every monospaced font installed on
 this machine is offered too - the mod reads font files directly, so a
 missing system font simply falls back to FiraCode.
 
+**Editor font** - The same choice, for the builtin editor windows that
+render your code. Applies to every open editor window immediately;
+newly opened windows pick it up too.
+
 **Sidebar indent** - How far the tree indents per folder: 2 spaces, 4
 spaces, or tab.
 

@@ -53,15 +53,17 @@ buttons](https://raw.githubusercontent.com/LoreleiAurora/The-Editor-Was-Replaced
 - **Code indenting** - a "code indent" option (2 spaces / 4 spaces / tab);
   in 2-space mode the editor also handles multi-line indent/unindent and
   converts typed tabs.
-- **Monospaced fonts** - a "console font" dropdown picks the face the
-  output console renders in. Recommended faces (FiraCode, JetBrains Mono,
-  Cascadia Mono, IBM Plex Mono, Noto Mono) ship with the mod; below a
-  separator, the dropdown lists every monospaced font installed on the
-  machine. Missing fonts fall back to FiraCode.
+- **Monospaced fonts** - "console font" and "editor font" dropdowns pick
+  the face the output console and the builtin editor render in. The
+  recommended faces (FiraCode, JetBrains Mono, Cascadia Mono, IBM Plex
+  Mono, Noto Mono) ship with the mod and render identically on every OS;
+  below a separator, the dropdowns also list every monospaced font
+  installed on the machine, discovered by reading the system's font
+  files. Missing fonts fall back to FiraCode.
 - **Settings** - hide default file windows (on by default), focus sidebar
   search keybind, toggle output bar keybind, output scrollback, console
-  font, sidebar indent, show file paths (off), show delete buttons (off),
-  code indent - persisted in the game's own `options.txt`.
+  font, editor font, sidebar indent, show file paths (off), show delete
+  buttons (off), code indent - persisted in the game's own `options.txt`.
 - **Per-save memory** - every save remembers expanded folders, hidden
   windows and search visibility, and restores them on load.
 - **Docs page** - an in-game documentation page (i button → General Info)
@@ -87,10 +89,10 @@ make decompile # refresh decompiled game sources into decompiled/
 src/
   Core/       Plugin (BepInEx entry), PluginInfo, Patcher (registers every Harmony seam)
   Api/        GameApi - reflection facade over the game's internals (per-subsystem partials)
-  Shared/     UiFactory, EmbeddedResources, SavePaths, ModIcons
+  Shared/     UiFactory, EmbeddedResources, SavePaths, ModIcons, FontAssets
   Options/    ModOptions (names), ModConfig (typed getters), GameOptions, OptionsPatches
   Docs/       ModDocs, DocsPatches, DocsIcons (inline docs icons)
-  Editor/     CodeIndentPatches, ImportPatches (code-editing seams)
+  Editor/     CodeIndentPatches, ImportPatches, EditorFont (editor font swap)
   CodeFiles/  CodeFilesPatches (save side), WorkspaceFiles (load side),
               WatcherPatches (thin adapters), ExternalFileChanges (runtime service)
   Sidebar/    SidebarPanel + tree/rows/search/top-buttons,

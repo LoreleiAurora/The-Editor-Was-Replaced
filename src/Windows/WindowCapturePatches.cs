@@ -7,6 +7,7 @@ internal static class WindowCapturePatches
   public static void OpenCodeWindowPostfix(object __instance, string fileName)
   {
     EditorWindows.OnCodeWindowOpened(__instance, fileName);
+    Editor.EditorFont.Apply();
   }
 
   public static void RemoveWindowPostfix(object __instance, object window)

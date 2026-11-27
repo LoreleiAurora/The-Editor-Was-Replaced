@@ -11,7 +11,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-using GlyphRenderMode = UnityEngine.TextCore.LowLevel.GlyphRenderMode;
 
 namespace TheEditorWasReplaced.Output;
 
@@ -143,76 +142,10 @@ internal static class OutputBar
 
   private static Sprite _dotSprite;
 
-  private static readonly Dictionary<string, TMP_FontAsset> _consoleFonts = new();
-
-  private static bool _consoleFontWarned;
-
   // the last font value that actually applied, for separator snap-back
   private static string _appliedFont = "FiraCode";
 
   private static bool _revertingFont;
-
-  // the console reads like a terminal, so it renders in a monospaced face:
-  // the game's shipped fonts load from resources, other names load as
-  // dynamic OS fonts and get cached per name
-  private static TMP_FontAsset consoleFont()
-  {
-    string name = ModConfig.ConsoleFontName;
-    if (_consoleFonts.TryGetValue(name, out var cached) && cached != null)
-      return cached;
-    var font = loadConsoleFont(name);
-    _consoleFonts[name] = font;
-    return font;
-  }
-
-  private static TMP_FontAsset loadConsoleFont(string name)
-  {
-    switch (name)
-    {
-      case "FiraCode":
-        return Resources.Load<TMP_FontAsset>("FiraCode-Regular SDF");
-      case "Noto Mono":
-        return Resources.Load<TMP_FontAsset>("NotoMono-Regular SDF");
-      default:
-        return loadFontFile(name);
-    }
-  }
-
-  // bundled and system fonts load straight from their font file; the OS
-  // font-name API silently failed for every macOS system mono in testing
-  private static TMP_FontAsset loadFontFile(string name)
-  {
-    if (!SystemFonts.TryGetFontFile(name, out string path, out int faceIndex))
-      return missingFont(name);
-    try
-    {
-      var asset = TMP_FontAsset.CreateFontAsset(
-        path, faceIndex, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024);
-      if (asset == null)
-        return missingFont(name);
-      asset.name = name;
-      return asset;
-    }
-    catch (Exception e)
-    {
-      Plugin.Logger.LogWarning($"Console font '{name}' failed to load ({e.Message}); falling back.");
-      return fallbackFont();
-    }
-  }
-
-  private static TMP_FontAsset missingFont(string name)
-  {
-    Plugin.Logger.LogWarning($"Console font '{name}' not found on this system; falling back to FiraCode.");
-    return fallbackFont();
-  }
-
-  private static TMP_FontAsset fallbackFont()
-  {
-    if (_consoleFontWarned)
-      return Resources.Load<TMP_FontAsset>("FiraCode-Regular SDF");
-    _consoleFontWarned = true;
-    return loadConsoleFont("FiraCode");
-  }
 
   internal static bool Expanded => _expanded;
 
@@ -537,7 +470,7 @@ internal static class OutputBar
     _field.lineType = TMP_InputField.LineType.MultiLineNewline;
     _text = UiFactory.CreateTmpText(_content, "Text", _textFontSize, _textColor, TextAlignmentOptions.TopLeft);
     _text.richText = true;
-    _text.font = consoleFont();
+    _text.font = FontAssets.Get(ModConfig.ConsoleFontName);
     _text.rectTransform.offsetMin = new Vector2(_textInsetX, _textInsetY);
     _text.rectTransform.offsetMax = new Vector2(-SidebarPanel.Margin - _scrollbarWidth - _textInsetX, -_textInsetY);
     _field.textComponent = _text;
@@ -787,7 +720,7 @@ internal static class OutputBar
       if (_text != null && _text)
       {
         // recompute content height: the new face's metrics differ
-        _text.font = consoleFont();
+        _text.font = FontAssets.Get(ModConfig.ConsoleFontName);
         _dirty = true;
       }
     }

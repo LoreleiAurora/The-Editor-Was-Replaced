@@ -18,6 +18,9 @@
   system; below a separator, every monospaced font installed on the
   machine is offered, discovered by reading the system's font files.
   Missing fonts fall back to FiraCode.
+- Editor font setting: the same dropdown drives the font of the builtin
+  editor windows; applies to every open editor immediately and to new
+  windows as they open.
 - Fixed the console collapsing consecutive spaces, which scattered
   ASCII tables; whitespace runs now render as printed and long lines
   still wrap.

@@ -32,6 +32,7 @@ internal static class Patcher
     GameOptions.Init();
     EditorWindows.Init();
     CodeIndentPatches.Init();
+    Editor.EditorFont.Init();
 
     patch(harmony, GameApi.OpenCodeWindow, nameof(WindowCapturePatches.OpenCodeWindowPostfix));
     patch(harmony, GameApi.RemoveWindow, nameof(WindowCapturePatches.RemoveWindowPostfix));

@@ -51,16 +51,20 @@ internal static class OptionsPatches
     }
 
     // a dropdown cannot show a value outside its list: a save or an
-    // options.txt written on another platform may carry a console font
-    // this machine does not offer (or the separator row), so reset it
-    if (GameOptions.All.FirstOrDefault(o => o.optionName == ModOptions.ConsoleFont)
-          is DropdownOptionSO fontOption &&
-        options.Contains(fontOption.optionName) &&
-        options[fontOption.optionName] is string fontName &&
-        (!fontOption.options.Contains(fontName) ||
-         fontName == ModOptions.ConsoleFontSeparator))
+    // options.txt written on another platform may carry a font this
+    // machine does not offer (or the separator row), so reset it
+    foreach (OptionSO option in GameOptions.All)
     {
-      options[fontOption.optionName] = fontOption.defaultValue;
+      if (option is not DropdownOptionSO fontOption ||
+          (option.optionName != ModOptions.ConsoleFont && option.optionName != ModOptions.EditorFont))
+        continue;
+      if (options.Contains(fontOption.optionName) &&
+          options[fontOption.optionName] is string fontName &&
+          (!fontOption.options.Contains(fontName) ||
+           fontName == ModOptions.ConsoleFontSeparator))
+      {
+        options[fontOption.optionName] = fontOption.defaultValue;
+      }
     }
   }
 }

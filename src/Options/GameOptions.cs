@@ -13,6 +13,8 @@ internal static class GameOptions
 
   internal static List<OptionSO> All => _options;
 
+  private static DropdownOptionUI _dropdownTemplate;
+
   internal static void Init()
   {
     var all = UnityEngine.Resources.LoadAll<OptionSO>("Options/");
@@ -24,7 +26,7 @@ internal static class GameOptions
       return;
     }
     var sliderTemplate = all.Select(o => o.optionUI).OfType<SliderOptionUI>().FirstOrDefault();
-    var dropdownTemplate = all.Select(o => o.optionUI).OfType<DropdownOptionUI>().FirstOrDefault();
+    var dropdownTemplate = _dropdownTemplate ??= all.Select(o => o.optionUI).OfType<DropdownOptionUI>().FirstOrDefault();
 
     var hide = UnityEngine.ScriptableObject.CreateInstance<CycleOptionSO>();
     hide.optionUI = cycleTemplate.optionUI;
@@ -82,30 +84,26 @@ internal static class GameOptions
 
     // recommended fonts first (bundled so they render identically on every
     // OS), then a labeled separator, then every monospaced font installed
-    // on this system, discovered by parsing its font files
+    // on this system, discovered by parsing its font files. Both dropdowns
+    // share the list.
     if (dropdownTemplate != null)
     {
       var recommended = new List<string>
       {
         "FiraCode", "JetBrains Mono", "Cascadia Mono", "IBM Plex Mono", "Noto Mono",
       };
-      var consoleFonts = new List<string>(recommended) { ModOptions.ConsoleFontSeparator };
-      consoleFonts.AddRange(SystemFonts.MonospacedNames(recommended));
-      var consoleFont = UnityEngine.ScriptableObject.CreateInstance<DropdownOptionSO>();
-      consoleFont.optionUI = dropdownTemplate;
-      consoleFont.name = ModOptions.ConsoleFont;
-      consoleFont.optionName = ModOptions.ConsoleFont;
-      consoleFont.tooltip = "The monospaced font the output console renders in. " +
-                            "System fonts are discovered from the files installed on this machine.";
-      consoleFont.defaultValue = "FiraCode";
-      consoleFont.category = Category;
-      consoleFont.importance = 2.3f;
-      consoleFont.options = consoleFonts;
-      _options.Add(consoleFont);
+      var fontOptions = new List<string>(recommended) { ModOptions.ConsoleFontSeparator };
+      fontOptions.AddRange(SystemFonts.MonospacedNames(recommended));
+      _options.Add(CreateFontDropdown(ModOptions.ConsoleFont, fontOptions,
+        "The monospaced font the output console renders in. System fonts are " +
+        "discovered from the files installed on this machine."));
+      _options.Add(CreateFontDropdown(ModOptions.EditorFont, fontOptions,
+        "The monospaced font the builtin editor renders code in. Applies to " +
+        "every open editor window."));
     }
     else
     {
-      Plugin.Logger.LogWarning("Dropdown option template not found; the console font setting is unavailable.");
+      Plugin.Logger.LogWarning("Dropdown option template not found; the font settings are unavailable.");
     }
 
     var indent = UnityEngine.ScriptableObject.CreateInstance<CycleOptionSO>();
@@ -153,6 +151,20 @@ internal static class GameOptions
     _options.Add(codeIndent);
 
     OptionHolder.OnOptionChanged += onOptionChanged;
+  }
+
+  private static DropdownOptionSO CreateFontDropdown(string name, List<string> options, string tooltip)
+  {
+    var dropdown = UnityEngine.ScriptableObject.CreateInstance<DropdownOptionSO>();
+    dropdown.optionUI = _dropdownTemplate;
+    dropdown.name = name;
+    dropdown.optionName = name;
+    dropdown.tooltip = tooltip;
+    dropdown.defaultValue = "FiraCode";
+    dropdown.category = Category;
+    dropdown.importance = 2.3f;
+    dropdown.options = options;
+    return dropdown;
   }
 
   private static void onOptionChanged(string optionName)

@@ -12,8 +12,10 @@ internal static class ModOptions
 
   public const string ConsoleFont = "console font";
 
-  // a labeled pseudo-entry in the dropdown: selecting it reverts to the
-  // previous font (see OutputBar.onOptionChanged)
+  public const string EditorFont = "editor font";
+
+  // a labeled pseudo-entry in the dropdowns: selecting it reverts to the
+  // previous font (see the option-changed handlers)
   public const string ConsoleFontSeparator = "--- System Fonts ---";
 
   public const string SidebarIndent = "sidebar indent";

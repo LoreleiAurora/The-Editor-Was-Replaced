@@ -14,6 +14,9 @@ internal static class ModConfig
   public static string ConsoleFontName =>
     OptionHolder.GetString(ModOptions.ConsoleFont, "FiraCode");
 
+  public static string EditorFontName =>
+    OptionHolder.GetString(ModOptions.EditorFont, "FiraCode");
+
   public static float SidebarIndentWidth =>
     OptionHolder.GetString(ModOptions.SidebarIndent, "2 spaces") switch
     {
